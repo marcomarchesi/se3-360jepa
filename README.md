@@ -2,6 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25417231.svg)](https://doi.org/10.5281/zenodo.25417231)
 [![Project Page](https://img.shields.io/badge/Project%20Page-Interactive-0f766e.svg)](https://marcomarchesi.github.io/se3-360jepa/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marcomarchesi/se3-360jepa/blob/main/notebooks/train_holo360d_vit_gpu.ipynb)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(18%20pages)-b31b1b.svg)](paper_se3_360jepa/se3_360jepa.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -42,6 +43,13 @@ This paper proves the blind spot, exposes why standard fixes (forward JEPA, SIGR
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+### GPU Scaling (v2 — Pretrained ViT-S/14 on 18–36+ Real `Holo360D` Scenes)
+Click the **Open in Colab** badge above (select **T4 / L4 / A100 GPU**) or run directly on any CUDA GPU:
+```bash
+pip install timm
+python3 paper_se3_360jepa/train_holo360d_vit_gpu.py --backbone vit --height 140 --width 280 --n-train-scenes 24 --n-test-scenes 6 --steps 900
 ```
 
 ### Rebuild all auto-generated LaTeX tables & recompile the 18-page PDF (~5s)
