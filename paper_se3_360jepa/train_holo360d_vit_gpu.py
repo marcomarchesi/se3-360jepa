@@ -861,7 +861,7 @@ def train_one_method_gpu(
         "train_sec": train_sec,
         "params": sum(p.numel() for p in net.parameters()),
         "metrics": metrics,
-        "vis_maps": vis_maps if seed == args.seeds[0] else None,
+        "vis_maps": vis_maps,
     }
 
 
@@ -880,9 +880,9 @@ def save_unseen_figure(te_npz: dict, vis_maps: dict[str, np.ndarray], out_png: P
     bar_h = 56
 
     cand_rows = [
-        ("Real 360° RGB (Unseen)", "rgb"),
+        ("Real 360-deg RGB (Unseen)", "rgb"),
         ("Real LiDAR GT Disp (1/d*)", "gt"),
-        ("SO(3) 360°-JEPA ViT (probe)", "so3_360jepa"),
+        ("SO(3) 360-JEPA ViT (probe)", "so3_360jepa"),
         ("Photometric SfM ViT (RGB)", "dense_photometric_sfm"),
         ("Dense SE(3) ViT 1x1 (ours)", "dense_se3_360jepa"),
         ("Dense SE(3) ViT 3x3 (ours)", "dense_se3_conv3x3"),
@@ -895,10 +895,13 @@ def save_unseen_figure(te_npz: dict, vis_maps: dict[str, np.ndarray], out_png: P
     canvas = Image.new("RGB", (cw, ch), (255, 255, 255))
     draw = ImageDraw.Draw(canvas)
     font = font_b = font_s = ImageFont.load_default()
-    for fp in ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Helvetica.ttc"):
+    for fp, fpb in (
+        ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        ("/System/Library/Fonts/Helvetica.ttc", "/System/Library/Fonts/Helvetica.ttc"),
+    ):
         if Path(fp).exists():
             font = ImageFont.truetype(fp, 15)
-            font_b = ImageFont.truetype(fp, 16)
+            font_b = ImageFont.truetype(fpb if Path(fpb).exists() else fp, 15)
             font_s = ImageFont.truetype(fp, 13)
             break
 
@@ -934,8 +937,8 @@ def save_unseen_figure(te_npz: dict, vis_maps: dict[str, np.ndarray], out_png: P
     grad = np.linspace(0.0, vmax, bx1 - bx0, dtype=np.float32)[None, :].repeat(by1 - by0, axis=0)
     canvas.paste(Image.fromarray(colorize_disparity(grad, vmax=vmax)), (bx0, by0))
     draw.rectangle([bx0, by0, bx1 - 1, by1 - 1], outline=(70, 78, 92), width=1)
-    draw.text((18, by0 + 1), "Metric Inverse Depth κ = 1/d:", fill=(25, 30, 40), font=font_s)
-    for frac, txt in [(0.0, "0.0 (far/sky)"), (0.50, "0.63 m⁻¹"), (1.0, "≥1.25 m⁻¹ (0.8m)")]:
+    draw.text((18, by0 + 1), "Metric Inverse Depth (1/d):", fill=(25, 30, 40), font=font_s)
+    for frac, txt in [(0.0, "0.0 m^-1 (far/sky)"), (0.50, "0.63 m^-1"), (1.0, ">=1.25 m^-1 (0.8m)")]:
         tx = int(bx0 + frac * (bx1 - bx0))
         ax = tx - 35 if frac == 0.0 else (tx - 68 if frac == 1.0 else tx - 26)
         draw.text((ax, by1 + 6), txt, fill=(25, 30, 40), font=font_s)
@@ -1046,14 +1049,14 @@ def main() -> None:
         except Exception as exc:
             print(f"  [warn] Could not resume from {out_json} ({exc}); starting fresh.", flush=True)
 
-    for meth in args.methods:
-        for seed in args.seeds:
+    for seed in args.seeds:
+        for meth in args.methods:
             if (meth, seed) in done_pairs:
                 print(f"  SKIP [{meth:25s}|s={seed}] (already saved in {out_json.name})", flush=True)
                 continue
             r = train_one_method_gpu(meth, seed, tr_npz, te_npz, args, device)
             results.append(r)
-            if r["vis_maps"] is not None:
+            if r["vis_maps"] is not None and meth not in vis_maps:
                 vis_maps[meth] = r["vis_maps"]
                 np.savez_compressed(vis_npz_path, **vis_maps)
             m = r["metrics"]
@@ -1101,6 +1104,8 @@ def main() -> None:
                 )
                 + "\n"
             )
+        if vis_maps:
+            save_unseen_figure(te_npz, vis_maps, out_dir / f"fig_{args.out_tag}_unseen.png")
 
     if vis_maps:
         save_unseen_figure(te_npz, vis_maps, out_dir / f"fig_{args.out_tag}_unseen.png")
