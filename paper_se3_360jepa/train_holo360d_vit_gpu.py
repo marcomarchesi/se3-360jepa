@@ -19,6 +19,7 @@ or any Linux CUDA workstation:
 from __future__ import annotations
 
 import argparse
+import gc
 import io
 import json
 import math
@@ -979,9 +980,11 @@ def main() -> None:
     ap.add_argument("--out-dir", type=str, default=str(ROOT / "paper_se3_360jepa/results_gpu"))
     ap.add_argument("--out-tag", type=str, default="vit_holo360d_gpu")
     ap.add_argument("--no-amp", action="store_true")
+    ap.add_argument("--no-resume", action="store_true", help="Ignore existing JSON and restart from scratch")
     ap.add_argument("--prepare-only", action="store_true", help="Only stream & cache datasets, then exit")
     args = ap.parse_args()
     args.amp = not args.no_amp
+    args.resume = not args.no_resume
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}" + (f" ({torch.cuda.get_device_name(0)})" if device.type == "cuda" else ""), flush=True)
@@ -1019,13 +1022,40 @@ def main() -> None:
     results = []
     vis_maps: dict[str, np.ndarray] = {}
     out_json = out_dir / f"{args.out_tag}.json"
+    vis_npz_path = out_dir / f"{args.out_tag}_vis.npz"
+    done_pairs: set[tuple[str, int]] = set()
+    prev_params = None
+
+    # Auto-resume from existing incremental JSON + cached visual maps on Google Drive / disk!
+    if args.resume and out_json.exists():
+        try:
+            prev = json.loads(out_json.read_text())
+            prev_params = prev.get("params")
+            for sm, rows in prev.get("per_seed", {}).items():
+                for row in rows:
+                    sd = int(row["seed"])
+                    tsec = float(row.get("train_sec", 0.0))
+                    mets = {k: v for k, v in row.items() if k not in ("seed", "train_sec")}
+                    results.append({"method": sm, "seed": sd, "train_sec": tsec, "params": prev_params or 0, "metrics": mets, "vis_maps": None})
+                    done_pairs.add((sm, sd))
+            if vis_npz_path.exists():
+                vz = np.load(vis_npz_path)
+                for k in vz.files:
+                    vis_maps[k] = vz[k]
+            print(f"Resumed {len(done_pairs)} completed runs (+ {len(vis_maps)} vis maps) from {out_json}", flush=True)
+        except Exception as exc:
+            print(f"  [warn] Could not resume from {out_json} ({exc}); starting fresh.", flush=True)
 
     for meth in args.methods:
         for seed in args.seeds:
+            if (meth, seed) in done_pairs:
+                print(f"  SKIP [{meth:25s}|s={seed}] (already saved in {out_json.name})", flush=True)
+                continue
             r = train_one_method_gpu(meth, seed, tr_npz, te_npz, args, device)
             results.append(r)
             if r["vis_maps"] is not None:
                 vis_maps[meth] = r["vis_maps"]
+                np.savez_compressed(vis_npz_path, **vis_maps)
             m = r["metrics"]
             d_str = (
                 f"ho_dir R2={m['ho_direct_r2']:+.3f} r={m['ho_direct_corr']:+.3f} d1={m['ho_direct_delta1']*100:.1f}% | "
@@ -1035,7 +1065,12 @@ def main() -> None:
             )
             print(f"  DONE [{meth:25s}|s={seed}] {r['train_sec']:5.1f}s | {d_str}", flush=True)
 
-            # Incrementally persist JSON after every run so Colab timeouts never lose progress!
+            # Free GPU VRAM cleanly between sequential runs to prevent fragmentation across 10+ runs
+            gc.collect()
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+
+            # Incrementally persist JSON after every run so Colab disconnects never lose progress!
             summary, per_seed = {}, {}
             seen_meths = list(dict.fromkeys(x["method"] for x in results))
             for sm in seen_meths:
@@ -1057,7 +1092,7 @@ def main() -> None:
                     {
                         "config": vars(args),
                         "device": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu",
-                        "params": results[0]["params"],
+                        "params": next((x["params"] for x in results if x.get("params")), prev_params or 0),
                         "total_wall_sec": round(time.time() - t0, 1),
                         "summary": summary,
                         "per_seed": per_seed,
