@@ -1,0 +1,101 @@
+# Breaking the SO(3) Depth Blindness of 360°-JEPA
+
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(18%20pages)-b31b1b.svg)](paper_se3_360jepa/se3_360jepa.pdf)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+> **Breaking the SO(3) Depth Blindness of 360°-JEPA: Exact SE(3)-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion**
+> **Marco Marchesi** (Independent Researcher, December 2026)
+
+---
+
+## Why This Matters (In Plain English)
+
+Recent spherical self-supervised models like **$360^\circ$-JEPA** align features under **pure camera rotations** ($\mathrm{SO}(3)$) because rotational ray flow doesn't depend on scene depth. That convenience hides a fundamental blind spot: **under pure rotation, a distant skybox and a nearby obstacle move identically on the sphere**, so a model trained from scratch without depth labels or pretrained depth priors is **mathematically blind to metric 3D depth**.
+
+This paper proves the blind spot, exposes why standard fixes (forward JEPA, SIGReg, pixel autoencoders, unstructured MLP inverse dynamics, and VICReg variance floors) fail on raw $360^\circ$ pixels, and introduces **$\mathrm{SE}(3)$-Equivariant Parallax JEPA** — both globally (all-pairs world-frame Cauchy triangulation) and densely (per-ray $\mathrm{SE}(3)$ spherical ray warping of stop-gradient standardized local latent tokens).
+
+![Real-world Holo360D metric inverse-depth recovery](paper_se3_360jepa/figures/fig7_holo360d_real_depth.png)
+
+---
+
+## Headline Verified Results (6 Held-Out Benchmarks, >270 Trained Encoders)
+
+| Benchmark | Pure $\mathrm{SO}(3)$ $360^\circ$-JEPA | Our $\mathrm{SE}(3)$-Parallax $360^\circ$-JEPA | Key Finding |
+| :--- | :---: | :---: | :--- |
+| **Exp 1: 12D Spherical Rays** *(5 seeds)* | Depth $R^2 = -0.324$ | **`+0.912`** (5-step rollout `+0.896`) | Forward JEPA collapses onto far-field skybox rays |
+| **Exp 2: Raw $24{\times}48$ RGB Panoramas** *(3 seeds)* | Depth $R^2 = -0.001$ | **`+0.899`** (converged), **`1.0`-px cliff** | Unstructured MLP IDM fails on pixels (`-0.058`); sharp phase transition at `1.0 px` parallax |
+| **Exp 3: Occluded Dynamic Distractor** *(5 seeds, equal budget)* | Depth $R^2 = -0.074$ | **Pos `+0.992`, Depth `+0.886`, 5-step `+0.877`** | 5/5 single-pass convergence; rejects skybox (`-0.033`), clouds (`-0.033`), and moving occluder (`-0.037`) |
+| **Exp 4: Dense Multi-Object $32{\times}64$ Depth** *(3 seeds)* | Probe $R^2 = -0.222$ | **Direct `+0.820`, Probe `+0.771` (`+0.994` gain)** | Zero RGB decoder, zero depth labels; matches RGB Photometric SfM with cleaner sky (`0.048` vs `0.066`) |
+| **Exp 5: Odometry Drift & Unknown Scale** *(21 runs)* | N/A ($\Delta t = 0$) | **Pos `+0.984`, Depth `+0.912` at `26° / 0.86 m` drift** | Exact global scale recovery (`0.40x → α̂ = 0.390`), per-episode random scales, and heading-only translation |
+| **Exp 6: Real-World `Holo360D` Indoor+Outdoor** *(30 runs)* | Probe $R^2 = +0.109$ | **Clean probe `+0.402` (`+0.293` gain); Exp-jitter `3×3` detached `r = +0.580`, unseen `r = +0.302`** | Under auto-exposure jitter, beats raw RGB, beats per-frame standardized RGB on **5/6 metrics**, and avoids Monodepth2 `SSIM+L1`'s 1/3-seed collapse (`-0.710`) |
+
+![Dense multi-object synthetic 360° metric depth](paper_se3_360jepa/figures/fig5_dense_depth_maps.png)
+
+---
+
+## Quick Start & Reproducibility
+
+### Install dependencies
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Rebuild all auto-generated LaTeX tables & recompile the 18-page PDF (~5s)
+```bash
+bash paper_se3_360jepa/reproduce_tables.sh
+```
+
+### Re-run benchmarks from scratch
+```bash
+# Experiment 2: 1.0-pixel angular parallax phase transition curve
+python3 scripts/prepare_pixel360_data.py
+python3 paper_se3_360jepa/run_parallax_cliff_curve.py
+
+# Experiment 3: 5-seed occluded dynamic-distractor equal-budget benchmark
+python3 scripts/prepare_taskC_occluded360_data.py
+python3 paper_se3_360jepa/run_taskC_5seed_paper.py
+
+# Experiment 4: Dense multi-object 360° metric depth (3 seeds)
+python3 paper_se3_360jepa/prepare_dense360_data.py
+python3 paper_se3_360jepa/run_dense360_experiment.py --seeds 0 1 2 --steps 420 --out-tag dense3s
+
+# Experiment 5: Integrated odometry drift & uncalibrated scale suite (21 runs)
+python3 paper_se3_360jepa/run_odometry_robustness.py
+
+# Experiment 6: Real-world Holo360D indoor+outdoor benchmark (streams 9 scenes via HTTP Range)
+python3 paper_se3_360jepa/prepare_holo360d_data.py
+python3 paper_se3_360jepa/run_holo360d_experiment.py --seeds 0 1 2 --steps 420 --batch-size 12 --out-tag holo3s_final
+python3 paper_se3_360jepa/run_holo360d_experiment.py --seeds 0 1 2 --steps 420 --batch-size 12 --out-tag holo3s_p1_fair \
+  --methods dense_photometric_std_exp dense_photometric_ssim_exp dense_se3_conv3x3_exp
+```
+
+---
+
+## Repository Structure
+
+```text
+├── paper_se3_360jepa/
+│   ├── se3_360jepa.pdf              # 18-page camera-ready manuscript
+│   ├── se3_360jepa.tex              # LaTeX source
+│   ├── table_exp{3,4,5,6}_*.tex     # Auto-generated LaTeX tables (zero hand-transcription)
+│   ├── reproduce_tables.sh          # One-command table rebuild + PDF compile
+│   ├── data/*.json                  # Verified multi-seed JSON outputs for Experiments 2–6
+│   ├── figures/*.png                # Paper figures (Figs. 1, 5, 7 + Holo360D scene preview)
+│   └── *.py                         # Benchmark, data streaming, EXR decoding, and table scripts
+├── scripts/                         # Shared spherical ray, pixel renderer, and eval harnesses (Exps 1–3, 5)
+└── results/                         # Verified JSON summaries for Experiments 1–2
+```
+
+## Citation
+
+```bibtex
+@misc{marchesi2026se3360jepa,
+  title  = {Breaking the SO(3) Depth Blindness of 360°-JEPA: Exact SE(3)-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion},
+  author = {Marchesi, Marco},
+  year   = {2026},
+  month  = {December},
+  url    = {https://github.com/marcomarchesi/se3-360jepa}
+}
+```

@@ -1,0 +1,29 @@
+% Auto-generated from holo360d_results_holo3s_final.json + holo360d_results_holo3s_p1_fair.json (DO NOT EDIT BY HAND)
+\begin{table}[t]
+\centering
+\caption{\textbf{Experiment~6 (Real-World \textsc{Holo360D}~\cite{ou2026holo360d} Multi-Scene Indoor+Outdoor $360^\circ$ Benchmark, $64{\times}128$, 3 seeds, 119,733-param circular U-Net, 420 steps).} Trained strictly from scratch on 6 real scenes (4 Indoor + 2 Outdoor, frames $0\text{--}79$, zero depth labels for all self-supervised methods) and evaluated against real LiDAR \texttt{mesh\_depth} on (i)~held-out future viewpoints ($t \ge 80$) and (ii)~3 completely unseen official \textsc{Holo360D} test buildings (\texttt{Indoor\_001}, \texttt{Indoor\_016}, \texttt{Outdoor\_004}). \emph{Top:} Clean real video. \emph{Bottom:} Per-frame camera auto-exposure jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$), including controlled per-frame standardized RGB (\texttt{dense\_photometric\_std}) and Monodepth2 SSIM+L1 (\texttt{dense\_photometric\_ssim}) baselines alongside our detached $1{\times}1$ and $3{\times}3$ latent tokenizers. $^\dagger$SSIM+L1 suffers catastrophic collapse on 1/3 seeds (seed~0 held-out $R^2 = -0.710$, $r = -0.162$, unseen $R^2 = -0.415$).}
+\label{tab:exp6_holo360d}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method (3 seeds, matched U-Net) & Held-out Dir $R^2$ & Held-out $r$ & Held-out $\delta_1$ & Held-out Probe $R^2$ & Unseen Dir $R^2$ & Unseen $r$ \\
+\midrule
+\multicolumn{7}{l}{\textit{Part A: Standard Real-World \textsc{Holo360D} (6 Train Scenes $\to$ Held-Out Viewpoints \& 3 Unseen Test Buildings)}} \\
+\textit{Supervised LiDAR Oracle (real GT $d^*$ labels)} & $+0.640 \pm 0.022$ & $+0.826 \pm 0.009$ & $41.7\% \pm 1.3\%$ & $+0.658 \pm 0.029$ & $-0.020 \pm 0.225$ & $+0.405 \pm 0.164$ \\
+\midrule
+\texttt{so3\_360jepa}~\cite{zhang2026panojepa} ($\kappa \equiv 0$, latent) & --- & --- & --- & $+0.109 \pm 0.056$ & --- & --- \\
+\texttt{pure\_rotation} ($\Delta t = 0$, real $\SE$ control) & $-0.671 \pm 0.037$ & $-0.058 \pm 0.071$ & $10.5\% \pm 1.1\%$ & $+0.139 \pm 0.068$ & $-0.434 \pm 0.035$ & $-0.041 \pm 0.011$ \\
+\texttt{dense\_photometric\_sfm} (RGB pixel warp) & $+0.581 \pm 0.006$ & $+0.777 \pm 0.009$ & $39.2\% \pm 1.9\%$ & $+0.561 \pm 0.024$ & $-0.045 \pm 0.049$ & $+0.314 \pm 0.066$ \\
+\textbf{\texttt{dense\_se3\_360jepa} (ours, $1{\times}1$ latent)} & \textbf{$+0.102 \pm 0.051$} & \textbf{$+0.625 \pm 0.011$} & \textbf{$34.8\% \pm 1.8\%$} & \textbf{$+0.402 \pm 0.050$} & \textbf{$-0.197 \pm 0.122$} & \textbf{$+0.121 \pm 0.108$} \\
+\midrule
+\multicolumn{7}{l}{\textit{Part B: Real-World Per-Frame Auto-Exposure Jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$)}} \\
+\texttt{dense\_photometric\_sfm} (raw RGB) & $-0.284 \pm 0.184$ & $+0.264 \pm 0.199$ & $27.4\% \pm 1.4\%$ & $+0.234 \pm 0.054$ & $-0.312 \pm 0.053$ & $-0.048 \pm 0.078$ \\
+\texttt{dense\_photometric\_std} (per-frame std RGB) & $+0.003 \pm 0.070$ & $+0.508 \pm 0.049$ & $33.7\% \pm 0.4\%$ & $+0.456 \pm 0.077$ & $-0.135 \pm 0.054$ & $+0.142 \pm 0.085$ \\
+\texttt{dense\_photometric\_ssim} (SSIM+L1~\cite{godard2019monodepth2})$^\dagger$ & $+0.088 \pm 0.575$ & $+0.446 \pm 0.432$ & $34.9\% \pm 5.0\%$ & $+0.427 \pm 0.122$ & $-0.085 \pm 0.235$ & $+0.242 \pm 0.167$ \\
+\texttt{dense\_se3\_360jepa} (ours, $1{\times}1$ commuting) & $-0.009 \pm 0.079$ & $+0.542 \pm 0.019$ & $30.5\% \pm 4.2\%$ & $+0.354 \pm 0.012$ & $-0.105 \pm 0.054$ & $+0.218 \pm 0.006$ \\
+\textbf{\texttt{dense\_se3\_360jepa} (ours, $3{\times}3$ detached)} & \textbf{$+0.051 \pm 0.035$} & \textbf{$+0.580 \pm 0.010$} & \textbf{$33.1\% \pm 1.1\%$} & \textbf{$+0.491 \pm 0.102$} & \textbf{$-0.025 \pm 0.064$} & \textbf{$+0.302 \pm 0.127$} \\
+\bottomrule
+\end{tabular}}
+\end{table}

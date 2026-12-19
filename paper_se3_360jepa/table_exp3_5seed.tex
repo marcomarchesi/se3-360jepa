@@ -1,0 +1,54 @@
+\begin{table}[t]
+\centering
+\caption{\textbf{Experiment~3 (Occluded $360^\circ$ RGB Panoramas + Moving Foreground Distractor, untouched private test, 5 seeds, strictly equal 160-epoch single-pass budget, zero restarts).} Auto-generated directly from \texttt{taskC\_5seed\_paper\_test.json} (zero transcription drift). Mean (worst-seed min) across all 5 seeds ($0\text{--}4$).}
+\label{tab:exp3_occluded}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method (5 seeds, 160 ep, 58,299 params) & $R^2(p_t)$ lin (min) & $R^2(r_t)$ MLP (min) & 5-step $r_{t+5}$ & Zero-shot $\SE$ $r_{t+5}$ & $q_{\mathrm{dyn}}$ $R^2$ & Skybox $R^2$ \\
+\midrule
+\multicolumn{7}{l}{\textit{Condition 1: $\SE$ \texttt{translation\_parallax} ($\Delta t \neq 0$, occluded + moving distractor)}} \\
+\texttt{ego\_fwd\_jepa} (matched 160 ep) & $-0.053$ ($-0.072$) & $-0.183$ ($-0.240$) & $-0.252$ & $-0.218$ & $-0.055$ & $+0.257$ \\
+\texttt{so3\_equiv\_jepa}~\cite{zhang2026panojepa} (160 ep) & $-0.055$ ($-0.059$) & $-0.007$ ($-0.033$) & $-0.102$ & $-2.481$ & $-0.042$ & $+0.318$ \\
+\texttt{se3\_mse\_world\_nosym} (ablation) & $+0.563$ ($+0.200$) & $+0.179$ ($-0.310$) & $+0.211$ & $-1.277$ & $-0.028$ & $-0.016$ \\
+\textbf{\texttt{se3\_cauchy\_world\_sym} (ours)} & \textbf{$+0.992$ ($+0.982$)} & \textbf{$+0.886$ ($+0.777$)} & \textbf{$+0.784$} & \textbf{$+0.877$} & $-0.037$ & $-0.033$ \\
+\midrule
+\multicolumn{7}{l}{\textit{Condition 2: $\SO$ \texttt{pure\_rotation} ($\Delta t = 0$, identical architecture \& symmetry)}} \\
+\texttt{se3\_cauchy\_world\_sym} ($\Delta t=0$) & $-0.007$ ($-0.011$) & $+0.140$ ($+0.026$) & --- & --- & $-0.009$ & $-0.024$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  width=0.90\textwidth,
+  height=5.0cm,
+  bar width=11pt,
+  ylabel={Untouched Private Test $R^2$ (5-seed mean)},
+  symbolic x coords={ego\_fwd, so3\_equiv, se3\_mse\_nosym, se3\_cauchy\_sym, pure\_rot\_dt0},
+  xtick=data,
+  xticklabels={\texttt{ego\_fwd\_jepa}, \texttt{so3\_equiv\_jepa}, \texttt{se3\_mse\_nosym}, \textbf{\texttt{se3\_cauchy\_sym}}, \texttt{pure\_rot} ($\Delta t{=}0$)},
+  xticklabel style={font=\footnotesize},
+  ymin=-0.28, ymax=1.24,
+  grid=major,
+  grid style={gray!20},
+  legend pos=north west,
+  legend style={font=\footnotesize, fill=white, fill opacity=0.9},
+  nodes near coords,
+  nodes near coords style={font=\tiny, rotate=90, anchor=west},
+  every node near coord/.append style={/pgf/number format/fixed, /pgf/number format/precision=2}
+]
+  \addplot[fill=blue!65!black] coordinates {(ego\_fwd,-0.053) (so3\_equiv,-0.055) (se3\_mse\_nosym,0.563) (se3\_cauchy\_sym,0.992) (pure\_rot\_dt0,-0.007)};
+  \addlegendentry{3D Position $R^2(p_t)$ (lin)}
+  \addplot[fill=teal!75!black] coordinates {(ego\_fwd,-0.183) (so3\_equiv,-0.007) (se3\_mse\_nosym,0.179) (se3\_cauchy\_sym,0.886) (pure\_rot\_dt0,0.140)};
+  \addlegendentry{Metric Depth $R^2(r_t)$ (MLP)}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Experiment~3 (5-seed equal-budget occluded benchmark on untouched private test).} All-pairs world-frame Cauchy triangulation with exact $192$-fold $\Otwo_{48} \times \mathbb{Z}_2$ symmetry (\texttt{se3\_cauchy\_world\_sym}) achieves 5/5 clean single-pass convergence (worst-seed depth $R^2 = +0.777$) while \texttt{ego\_fwd\_jepa}, \texttt{so3\_equiv\_jepa}, and the $\Delta t = 0$ control fail metric depth.}
+\label{fig:exp3_bars}
+\end{figure}

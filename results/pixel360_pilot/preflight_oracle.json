@@ -1,0 +1,59 @@
+{
+  "generation_sec": 151.64,
+  "resolution": [
+    3,
+    24,
+    48
+  ],
+  "landmark_radius_m": 1.05,
+  "depth_range_m": [
+    2.0,
+    4.6
+  ],
+  "splits_eps_x_steps": {
+    "train": [
+      180,
+      40
+    ],
+    "val": [
+      45,
+      40
+    ],
+    "test": [
+      55,
+      40
+    ]
+  },
+  "translation_parallax": {
+    "mean_landmark_pixel_frac": 0.0258,
+    "pixel_lag1_identity_r2": 0.882,
+    "depth_mean_std": [
+      3.612,
+      0.817
+    ],
+    "supervised_pixel_oracle": {
+      "train_sec": 65.54,
+      "val_pos3d_r2": 0.9829,
+      "val_depth_direct_r2": 0.8974,
+      "val_depth_from_pos_norm_r2": 0.8161,
+      "val_depth_rmse": 0.2426,
+      "encoder_params_9d": 58689
+    }
+  },
+  "pure_rotation": {
+    "mean_landmark_pixel_frac": 0.0296,
+    "pixel_lag1_identity_r2": 0.9192,
+    "depth_mean_std": [
+      3.3,
+      0.748
+    ],
+    "supervised_pixel_oracle": {
+      "train_sec": 79.78,
+      "val_pos3d_r2": 0.9782,
+      "val_depth_direct_r2": 0.939,
+      "val_depth_from_pos_norm_r2": 0.7642,
+      "val_depth_rmse": 0.1759,
+      "encoder_params_9d": 58689
+    }
+  }
+}

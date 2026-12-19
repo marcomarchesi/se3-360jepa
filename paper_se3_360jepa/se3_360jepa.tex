@@ -1,0 +1,615 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xspace}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\SO}{\mathrm{SO}(3)}
+\newcommand{\SE}{\mathrm{SE}(3)}
+\newcommand{\Otwo}{\mathrm{O}(2)}
+\newcommand{\SIGReg}{\textnormal{\textsc{SIGReg}}\xspace}
+\newcommand{\VICReg}{\textnormal{\textsc{VICReg}}\xspace}
+
+\title{\textbf{Breaking the $\SO$ Depth Blindness of $360^\circ$-JEPA:}\\
+\large Exact $\SE$-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion}
+
+\author{
+  Marco Marchesi\thanks{Email: \texttt{marco@heynod.si}; ORCID: \href{https://orcid.org/0000-0002-1273-5093}{0000-0002-1273-5093}. Code, datasets, and reproducible benchmarks: \url{https://github.com/marcomarchesi/se3-360jepa}.}\\
+  \textit{Independent Researcher}
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Self-supervised spherical representation learning such as $360^\circ$-JEPA~\cite{zhang2026panojepa} aligns latent features across pure $\SO$ camera rotations precisely because rotational ray flow is independent of depth and occlusion. We study the resulting identifiability gap when learning $360^\circ$ world representations from scratch under $\SE$ camera motion (rotation plus translation), rich far-field skyboxes, drifting clouds, moving foreground distractors, and z-buffer occlusion. First, we prove that under pure $\SO$ rotation, metric depth is strictly unidentifiable, and that even under full $\SE$ translation, passive temporal alignment, single-time \SIGReg, action-conditioned forward JEPA, $\SO$-equivariant JEPA, and next-frame pixel autoencoders all admit exact zero-loss far-field shortcuts whenever distant skybox features match or exceed near-field predictability. Second, on raw $24{\times}48$ equirectangular RGB panoramas where a near-field landmark occupies only $2.6\%$ of pixels, we uncover a new pixel-level failure mode: unstructured MLP inverse dynamics models (\texttt{ego\_idm\_mlp})---which succeed on low-dimensional ray vectors ($R^2 = 0.912$)---fail completely on raw pixels ($R^2 = -0.058$) due to a bilinear rotation-derotation barrier. Third, we introduce \textbf{$\SE$-Equivariant Parallax JEPA}, both as an all-pairs world-frame Cauchy triangulation objective with exact $\Otwo_W \times \mathbb{Z}_2$ equirectangular symmetry and unbiased world-origin gauge anchor $\lambda\|\E[R_t^\top h_\theta(I_t)]\|_2^2$, and as a \textbf{dense per-ray $\SE$ spherical ray-warping generalization of $360^\circ$-JEPA} using a commuting $1{\times}1$ standardized local latent tokenizer that eliminates spatial-shift gauge freedom and mean-shift collapse without RGB pixel reconstruction loss. We prove that $\SE$ parallax identically annihilates the far-field skybox nullspace, uniquely identifies metric 3D geometry up to global translation scale, and explain why standard anti-collapse regularizers (\VICReg/KL whitening) actively \emph{harm} global $\SE$ parallax by inflating the skybox nullspace. Empirically across six held-out benchmarks---12D rays, raw $360^\circ$ panoramas, occluded dynamic-distractor panoramas, dense multi-object $32{\times}64$ scenes, integrated odometry drift / uncalibrated scale suites, and real-world indoor+outdoor \textsc{Holo360D}~\cite{ou2026holo360d} $64{\times}128$ LiDAR trajectories---our method matches or exceeds supervised pixel oracles with zero depth labels, reveals a sharp $1.0$-pixel angular parallax phase transition, achieves dense synthetic static disparity $R^2 = +0.820$ ($+0.994$ probe gain over $\SO$ $360^\circ$-JEPA) with zero RGB loss, survives up to $26^\circ$ rotation / $0.86$\,m position drift and unknown translation scales, and on real \textsc{Holo360D} video outperforms $\SO$ $360^\circ$-JEPA by $+0.293$ in frozen-probe $R^2$, while under per-frame camera auto-exposure jitter our stop-gradient detached $3{\times}3$ local-patch latent tokenizer outperforms not only raw RGB Photometric SfM ($r = +0.580$ vs.\ $+0.264$) but also controlled per-frame standardized RGB warping on 5/6 metrics ($r = +0.580$ vs.\ $+0.508$; unseen-building $r = +0.302$ vs.\ $+0.142$) while avoiding the catastrophic 1/3-seed collapse of Monodepth2 SSIM+L1 ($R^2 = -0.710$ on seed~0).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Joint-embedding predictive architectures (JEPAs) learn representations by predicting future or transformed latent embeddings rather than raw pixels~\cite{lecun2022path,bardes2024vjepa}. Recent theoretical analyses have shown that predictability alone is not sufficient for physical state recovery: under multi-timescale dynamics or high-persistence distractors, temporal alignment with whitening or single-time Gaussian regularization (\SIGReg) can discard fast physical state variables in favor of slow nonlinear harmonics or background shortcuts~\cite{klindt2026lejepa,wang2026ap,chen2026impossibility,marchesi2026lejepa}.
+
+A closely related geometric degeneracy arises in spherical ($360^\circ$) vision. Zhang et al.~\cite{zhang2026panojepa} recently introduced $360^\circ$-JEPA, demonstrating that ray-aligned latent prediction under pure 3D camera rotations ($\SO$) efficiently adapts pretrained Vision Transformers to panoramic geometry precisely because pure rotational ray flow is invariant to scene depth and free of parallax occlusion. While this invariance is advantageous when adapting a backbone that already carries monocular depth priors from pretraining, it raises a fundamental identifiability question for world-model pretraining from scratch:
+\begin{quote}
+\emph{When a $360^\circ$ encoder learns from unlabeled panoramic video and ego-motion without pretrained depth priors or depth labels, why do $\SO$-equivariant and action-conditioned forward JEPAs remain blind to metric depth---and what minimal geometric objective uniquely identifies metric 3D structure from raw equirectangular pixels under far-field shortcuts, moving foreground distractors, and occlusion?}
+\end{quote}
+
+\paragraph{Contributions.}
+We answer this question theoretically and empirically across six held-out benchmarks (totaling over 270 independently evaluated encoders):
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Formal $\SO$ Depth Blindness and Far-Field Shortcut Degeneracy (Theorem~\ref{thm:so3_blind}).} We prove that pure $\SO$ equivariance carries zero information about radial depth $r_t = \|p_t\|_2$, and that even under full $\SE$ ego-motion $(\Delta R_k, \Delta t_k)$, any far-field skybox ray $b_\infty(t)$ at $r = \infty$ matches near-field landmarks in rotational predictability and attains zero error under $\SO$-equivariant JEPA and action-conditioned forward JEPA (whenever the predictor can ignore $\Delta t_k$).
+  \item \textbf{Exact $\SE$-Equivariant Parallax Identifiability and Unbiased World-Origin Gauge Fixing (Theorem~\ref{thm:se3_ident} and Corollary~\ref{cor:anticollapse}).} We show that the parameter-free affine $\SE$ parallax residual $e_k(h) = h(I_t) - \Delta R_k^\top h(I_{t+k}) - \Delta t_k$ identically annihilates every far-field feature ($b_\infty(t) - \Delta R_k^\top b_\infty(t+k) \equiv 0$), uniquely determines $h(I_t) = p_t + R_t c_{\mathrm{world}}$ up to a single world-frame origin offset $c_{\mathrm{world}} \in \R^3$ (and up to global scale $\alpha$ when $\Delta t_k$ is uncalibrated), and uniquely fixes $c_{\mathrm{world}} = 0$---recovering exact metric position $p_t$ and metric depth $\|h(I_t)\|_2 = r_t$ with zero scale shrinkage---via the unbiased anchor $\lambda \|\E[R_t^\top h(I_t)]\|_2^2$. Corollary~\ref{cor:anticollapse} proves why adding variance floors or KL whitening to global $\SE$ parallax \emph{backfires}: anti-collapse penalties inject energy directly into the far-field skybox nullspace.
+  \item \textbf{Pixel-Level Failure Boundaries and Robust World-Frame Triangulation (Proposition~\ref{prop:triang}, Experiments~1--3).} Jumping from 12D ray vectors (Experiment~1) to raw $24{\times}48$ equirectangular RGB panoramas where the static landmark covers only $2.6\%$ of pixels (Experiment~2) exposes two phenomena invisible in low-dimensional ray experiments: (i)~unstructured MLP inverse dynamics (\texttt{ego\_idm\_mlp}) fails completely on raw pixels ($R^2_{\mathrm{depth}} = -0.058$) despite succeeding on rays ($R^2_{\mathrm{depth}} = 0.912$), and (ii)~pairwise $\SE$ parallax exhibits a sharp \textbf{$1.0$-pixel quantization cliff} ($k{=}1$ at $0.79$\,px fails at $R^2_{\mathrm{depth}} = +0.021$; $k{=}2$ at $1.37$\,px jumps to $+0.697$; $k{=}4$ at $2.28$\,px peaks at $+0.876$). Lifting the pairwise residual to \textbf{all-pairs world-frame Cauchy triangulation} with exact $192$-fold $\Otwo_{48} \times \mathbb{Z}_2$ equirectangular symmetry eliminates early optimization saddles, requires zero restarts, and survives independently moving foreground distractors and z-buffer occlusion (Experiment~3).
+  \item \textbf{Dense Multi-Object $360^\circ$ Metric Depth Recovery (Proposition~\ref{prop:dense_se3}, Experiment~4).} Generalizing $360^\circ$-JEPA~\cite{zhang2026panojepa} to differentiable per-ray $\SE$ parallax warping $u_{ij}(\hat{\kappa}) \propto \Delta R_k(d_{ij} - \hat{\kappa}_{ij}\Delta t_k)$ with a commuting $1{\times}1$ standardized local latent tokenizer eliminates both deep-feature spatial-shift gauge freedom and mean-shift collapse, recovering dense multi-object metric disparity ($R^2 = +0.820$, MAE $0.0602$, $r = +0.914$, sky $0.048$) across a textured floor and 4 static 3D spheres with \emph{zero RGB loss and zero depth labels}---jumping $+0.994$ in probe $R^2$ over $\SO$ $360^\circ$-JEPA and matching classical RGB Photometric SfM.
+  \item \textbf{Integrated Odometry Drift and Uncalibrated Scale Robustness (Experiment~5).} On occluded panoramas, all-pairs Cauchy triangulation automatically downweights drifted long-horizon pairs, retaining $R^2(p_t) = +0.984$ and $R^2(r_t) = +0.912$ even under $26.0^\circ$ rotation and $0.86$\,m position drift across 32 steps, while exactly confirming Theorem~\ref{thm:se3_ident} Part~2 under unknown global scale ($\Delta\tilde{t} = 0.40\,\Delta t \implies \hat{\alpha} = 0.390$, direct $R^2 = +0.994$), unit-direction heading only, and per-episode random scales $\alpha_e \sim U[0.5, 1.5]$.
+  \item \textbf{Real-World \textsc{Holo360D} Validation and Controlled Auto-Exposure Baselines (Experiment~6).} On real-world indoor and outdoor $64{\times}128$ $360^\circ$ camera+LiDAR trajectories from \textsc{Holo360D}~\cite{ou2026holo360d}, our input-standardized commuting $1{\times}1$ tokenizer beats $\SO$ $360^\circ$-JEPA by $+0.293$ in frozen-probe $R^2$ ($+0.402$ vs.\ $+0.109$; $\Delta t{=}0$ collapses to $-0.671$) and reaches $\delta_1 = 34.8\%$ with zero RGB decoder or depth labels. Under realistic per-frame camera auto-exposure jitter, controlled comparisons against raw RGB, per-frame standardized RGB, and Monodepth2 SSIM+L1~\cite{godard2019monodepth2} isolate both effects: per-frame standardization rescues RGB from raw collapse ($R^2: -0.284 \to +0.003$), SSIM+L1 collapses catastrophically on 1/3 seeds ($-0.710$), and once stop-gradient detached from the warp loss, our compact $3{\times}3$ local-patch \VICReg tokenizer surpasses standardized RGB on 5/6 metrics across 3/3 seeds ($r = +0.580$ vs.\ $+0.508$; probe $R^2 = +0.492$ vs.\ $+0.456$; unseen-building $r = +0.302$ vs.\ $+0.142$).
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{JEPA Identifiability and Distractor Shortcuts.}
+Klindt et al.~\cite{klindt2026lejepa} establish linear identifiability for isotropic Gaussian JEPAs and observe Hermite replacement under anisotropy. Wang and Gao~\cite{wang2026ap} analyze slow-mode shortcuts and propose anisotropic predictors and PairSIGReg, while Chen~\cite{chen2026impossibility} proves an impossibility result for per-view \SIGReg on discrete processes. Marchesi~\cite{marchesi2026lejepa} proves continuous-state total nonlinear collapse under single-time \SIGReg and introduces two-step Chapman--Kolmogorov regularization (CK-\SIGReg) for passive reversible diffusions. In control settings, Li and Song~\cite{li2026cali} and Sun et al.~\cite{sun2026intact} highlight that passive invariance fails under distractors and motivate action-grounding and inverse dynamics. Classical slow-mode methods---SFA~\cite{wiskott2002sfa}, TICA~\cite{molgedey1994tica}, VAMPnets~\cite{mardt2018vampnets}, and Koopman-invariant subspaces~\cite{koopman1931,takeishi2017koopman}---similarly target slow eigenfunctions without distinguishing near-field controllable geometry from distant background rays.
+
+\paragraph{Spherical Vision, Equivariance, and Self-Supervised Depth.}
+Zhang et al.~\cite{zhang2026panojepa} introduce $360^\circ$-JEPA using ray-aligned latent prediction under pure $\SO$ camera rotations on pretrained Vision Transformers. Zhou et al.~\cite{zhou2019continuity} study continuous rotation representations on $\SO$, and Cohen et al.~\cite{cohen2018spherical} develop spherical CNNs respecting $S^2$ symmetry. Classical structure-from-motion and self-supervised monocular depth methods~\cite{zhou2017sfmlearner,godard2019monodepth2} rely on dense photometric reprojection (pixel warping loss), which is vulnerable to dynamic foreground objects, illumination changes, and textureless skyboxes. By contrast, our global $\SE$-equivariant parallax triangulation operates purely on 3D latent vectors with zero pixel decoder, zero image warping, and exact far-field nullspace annihilation; our dense per-ray generalization extends $360^\circ$-JEPA's rotational ray alignment to $\SE$ warping of learned pointwise ($1{\times}1$) latent tokens with zero pixel decoder (retaining standard edge-aware disparity smoothness~\cite{godard2019monodepth2}).
+
+\section{Theory: \texorpdfstring{$\SO$}{SO(3)} Depth Blindness vs.\ \texorpdfstring{$\SE$}{SE(3)}-Equivariant Parallax Identifiability}
+\label{sec:theory}
+
+\subsection{Spherical $\SE$ Scene Generative Model}
+
+Consider a spherical camera moving along discrete trajectories $(R_t, x_t) \in \SO \times \R^3$ ($t = 0, \dots, T{-}1$), where $R_t \in \SO$ is the world-to-camera rotation and $x_t \in \R^3$ is the camera position in world coordinates. Between times $t$ and $t{+}k$, the relative ego-motion in camera frame $t$ is
+\begin{equation}
+  \Delta R_k := R_{t+k} R_t^\top \in \SO, \qquad
+  \Delta t_k := R_t (x_{t+k} - x_t) \in \R^3,
+  \label{eq:ego_motion}
+\end{equation}
+so that consecutive world positions integrate from camera-frame ego-motion alone via $x_0 = 0$ and $x_{t+1} = x_t + R_t^\top \Delta t_1$.
+
+A panoramic observation $I_t$ on $S^2$ renders four physically distinct scene components:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Far-field skybox ($r = \infty$):} celestial unit rays $b_\infty(t) = R_t u_\infty \in S^2$ (for fixed inertial directions $u_\infty \in S^2$), evolving purely by rotation: $b_\infty(t{+}k) = \Delta R_k b_\infty(t)$.
+  \item \textbf{Slow non-rigid clouds:} drifting directions $c_j(t) \in S^2$ following an independent high-persistence spherical random walk decoupled from $(\Delta R_k, \Delta t_k)$.
+  \item \textbf{Dynamic foreground distractor:} an independently moving 3D object $q_{\mathrm{dyn}}(t) \in \R^3$ that violates rigid-world $\SE$ kinematics and can occlude static geometry via a depth z-buffer.
+  \item \textbf{Static near-field landmark:} a rigid 3D landmark at fixed world position $X_{\mathrm{obj}} \in \R^3$ (sampled independently per episode), whose camera-frame 3D position $p_t := R_t(X_{\mathrm{obj}} - x_t)$ and metric depth $r_t := \|p_t\|_2 > 0$ obey the exact affine $\SE$ law
+  \begin{equation}
+    p_{t+k} = \Delta R_k (p_t - \Delta t_k)
+    \iff
+    p_t - \Delta R_k^\top p_{t+k} = \Delta t_k
+    \iff
+    R_{t+k}^\top p_{t+k} + x_{t+k} = R_t^\top p_t + x_t = X_{\mathrm{obj}}.
+    \label{eq:se3_law}
+  \end{equation}
+\end{enumerate}
+
+\subsection{Why \texorpdfstring{$\SO$}{SO(3)}-Equivariant and Forward JEPAs Fail Metric Depth}
+
+\begin{theorem}[$\SO$ Depth Blindness and Far-Field Predictability Shortcuts]
+\label{thm:so3_blind}
+Let $h : \mathcal{I} \to \R^3$ be any measurable encoder trained from panoramic observations $I_t$ and ego-motion $(\Delta R_k, \Delta t_k)$.
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Pure $\SO$ quotient degeneracy ($\Delta t_k \equiv 0$):} On pure-ray observations $(p_t/r_t, b_\infty(t), c_t)$, the entire observation trajectory is strictly invariant to radial depth $r_t > 0$, so every encoder satisfies $I(h(I_t); r_t) = 0$. Even on rendered pixel panoramas where fixed-radius landmarks expose apparent angular size $\alpha_t = \arcsin(R_{\mathrm{obj}}/r_t)$, any non-degenerate far-field skybox map $h_{\mathrm{sky}}(I_t) := R_t u_0$ ($u_0 \in S^2$ fixed) achieves \textbf{exact zero $\SO$-equivariance error}
+  \[
+    \E\big\|h_{\mathrm{sky}}(I_t) - \Delta R_k^\top h_{\mathrm{sky}}(I_{t+k})\big\|_2^2 = 0
+  \]
+  and full isotropic covariance $\Cov(h_{\mathrm{sky}}) = \frac{1}{3} I_3$ (under Haar-uniform $R_t$), while retaining zero mutual information with metric depth: $I(h_{\mathrm{sky}}(I_t); r_t) = 0$.
+  \item \textbf{Action-conditioned forward JEPA shortcut under full $\SE$ ($\Delta t_k \neq 0$):} For any learned forward predictor $f_\psi(z, \Delta R_k, \Delta t_k)$ capable of representing the rotation $(z, \Delta R_k, \Delta t_k) \mapsto \Delta R_k z$ (ignoring $\Delta t_k$), the pair $(h_{\mathrm{sky}}, f_\psi)$ attains \textbf{exact zero forward prediction loss} $\E\|f_\psi(h_{\mathrm{sky}}(I_t), \Delta R_k, \Delta t_k) - h_{\mathrm{sky}}(I_{t+k})\|_2^2 = 0$ and full-rank covariance on $\SE$ trajectories, with $I(h_{\mathrm{sky}}(I_t); r_t) = 0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Because $R_t$ is Haar-distributed on $\SO$ independently of $(X_{\mathrm{obj}}, x_t)$, the rotated unit vector $h_{\mathrm{sky}}(I_t) = R_t u_0$ is uniformly distributed on $S^2$, giving $\E[h_{\mathrm{sky}}] = 0$ and $\Cov(h_{\mathrm{sky}}) = \frac{1}{3} I_3$ (hence $\sqrt{3}\,h_{\mathrm{sky}}$ attains zero whitening loss). Since $b_\infty(t{+}k) = \Delta R_k b_\infty(t)$, we have $h_{\mathrm{sky}}(I_t) - \Delta R_k^\top h_{\mathrm{sky}}(I_{t+k}) = R_t u_0 - R_t R_{t+k}^\top R_{t+k} u_0 = 0$ almost surely for every $k$, regardless of $\Delta t_k$. Setting $f_\psi(z, \Delta R_k, \Delta t_k) = \Delta R_k z$ immediately yields zero forward prediction loss under both $\SO$ and $\SE$ while $h_{\mathrm{sky}}(I_t) = R_t u_0$ is statistically independent of $r_t$.
+\end{proof}
+
+\subsection{Exact \texorpdfstring{$\SE$}{SE(3)}-Equivariant Parallax Identifiability}
+
+We now show that replacing the learned forward predictor with the parameter-free affine $\SE$ parallax residual eliminates the far-field shortcut identically and recovers exact metric 3D geometry.
+
+\begin{theorem}[$\SE$-Equivariant Parallax Identifiability and Unbiased Gauge Fixing]
+\label{thm:se3_ident}
+Consider the parameter-free $\SE$-equivariant parallax objective
+\begin{equation}
+  \mathcal{L}_{\SE}(h)
+  \;:=\;
+  \E\Big[\big\|h(I_t) - \Delta R_k^\top h(I_{t+k}) - \Delta t_k\big\|_2^2\Big].
+  \label{eq:se3_loss}
+\end{equation}
+Assume $I_t$ is an injective rendering of $(R_t, p_t, q_{\mathrm{dyn}}(t), c_t)$ (when unoccluded) and the trajectory explores non-zero translations $\E[\|\Delta t_k\|_2^2] > 0$. Then:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Exact far-field nullspace annihilation:} Every purely rotational (far-field skybox) encoder $h_{\mathrm{sky}}(I_t) = R_t u(I_{\mathrm{sky}})$ satisfies $h_{\mathrm{sky}}(I_t) - \Delta R_k^\top h_{\mathrm{sky}}(I_{t+k}) \equiv 0$, and therefore incurs the full irreducible translation penalty $\mathcal{L}_{\SE}(h_{\mathrm{sky}}) = \E[\|\Delta t_k\|_2^2] > 0$.
+  \item \textbf{Global metric identifiability up to a world-origin shift:} Let $h^*$ be any measurable encoder with $\mathcal{L}_{\SE}(h^*) = 0$ a.s.\ across an ergodic $\SE$ trajectory with independent $(R_t, x_t, X_{\mathrm{obj}})$ and independent distractors $(q_{\mathrm{dyn}}, c)$. Writing the world-frame residual $\delta(I_t) := R_t^\top(h^*(I_t) - p_t)$, eq.~\eqref{eq:se3_law} yields
+  \[
+    \delta(I_t) - \delta(I_{t+k}) = R_t^\top\big(h^*(I_t) - \Delta R_k^\top h^*(I_{t+k}) - \Delta t_k\big) = 0 \quad \text{a.s.}
+  \]
+  Hence $\delta(I_t)$ must be invariant along every trajectory, forcing $\delta(I_t) \equiv c_{\mathrm{world}} \in \R^3$ to be a constant independent of $(R_t, x_t, q_{\mathrm{dyn}}(t), c_t)$ (and independent of $X_{\mathrm{obj}}$ if $X_{\mathrm{obj}}$ is unobserved outside $p_t$). Thus
+  \begin{equation}
+    h^*(I_t) = p_t + R_t c_{\mathrm{world}} \quad \text{a.s.}
+    \label{eq:gauge_sol}
+  \end{equation}
+  In particular, if $\Delta t_k$ is known only up to an unknown global scale $\alpha > 0$, then $h^*(I_t) = \alpha p_t + R_t c_{\mathrm{world}}$ identifies metric 3D position and depth up to global scale $\alpha$.
+  \item \textbf{Unbiased world-origin gauge uniqueness:} Augmenting~\eqref{eq:se3_loss} with the world-mean gauge anchor
+  \begin{equation}
+    \mathcal{L}_{\SE}^{\mathrm{gauge}}(h)
+    \;:=\;
+    \mathcal{L}_{\SE}(h) + \lambda\,\big\|\E\big[R_t^\top h(I_t)\big]\big\|_2^2, \qquad \lambda > 0,
+    \label{eq:unbiased_gauge}
+  \end{equation}
+  when $\E[X_{\mathrm{obj}} - x_t] = 0$, satisfies $\E[R_t^\top(p_t + R_t c_{\mathrm{world}})] = c_{\mathrm{world}}$, so its unique zero-loss minimizer is $c_{\mathrm{world}} = 0$, i.e.\ $h^*(I_t) \equiv p_t$ and $\|h^*(I_t)\|_2 \equiv r_t$ with \textbf{zero radial shrinkage bias} (unlike an $L^2$ penalty $\lambda \E[\|h\|_2^2]$, which shrinks $h^*$ by $(1 + O(\lambda))^{-1}$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~1 follows directly from $\Delta R_k^\top R_{t+k} = R_t$. For Part~2, expanding $R_t^\top(h^*(I_t) - \Delta R_k^\top h^*(I_{t+k}) - \Delta t_k)$ using $\Delta R_k = R_{t+k} R_t^\top$ and $\Delta t_k = R_t(x_{t+k} - x_t)$ gives
+\[
+  \big(R_t^\top h^*(I_t) + x_t\big) - \big(R_{t+k}^\top h^*(I_{t+k}) + x_{t+k}\big) = 0 \quad \text{a.s.}
+\]
+Subtracting the constant $X_{\mathrm{obj}} = R_t^\top p_t + x_t$ shows $\delta(I_t) = \delta(I_{t+k})$ a.s., so $\delta$ cannot depend on the time-varying independent processes $R_t, x_t, q_{\mathrm{dyn}}(t), c_t$. Since $I_t$ depends on $(X_{\mathrm{obj}}, x_t)$ only through $p_t = R_t(X_{\mathrm{obj}} - x_t)$ and $x_t$ varies continuously over the episode, $\delta(I_t)$ must be independent of $p_t$ as well, hence constant $c_{\mathrm{world}} \in \R^3$. Part~3 follows because $R_t^\top p_t = X_{\mathrm{obj}} - x_t$ has zero mean, so $\|\E[R_t^\top h^*(I_t)]\|_2^2 = \|c_{\mathrm{world}}\|_2^2 = 0 \iff c_{\mathrm{world}} = 0$, leaving $\mathcal{L}_{\SE}^{\mathrm{gauge}}(p_t) = 0$ exactly.
+\end{proof}
+
+\begin{corollary}[Why Anti-Collapse Regularizers Backfire on $\SE$ Pixel Parallax]
+\label{cor:anticollapse}
+The linear operator $\mathcal{D}_k(h) := h(I_t) - \Delta R_k^\top h(I_{t+k})$ has a large non-trivial kernel consisting of all far-field skybox functions $h_{\mathrm{sky}}(I_t) = R_t u$. Adding any isotropic variance floor or KL whitening penalty $\beta\,\mathcal{R}_{\mathrm{var}}(h)$ to $\mathcal{L}_{\SE}(h)$ rewards inflating skybox features in $\ker(\mathcal{D}_k)$---which occupy $>90\%$ of pixels and carry zero $\mathcal{D}_k$-cost---creating a deep skybox local minimum. Because $\Delta t_k \neq 0$ already makes $h \equiv 0$ strictly suboptimal ($\mathcal{L}_{\SE}(0) = \E[\|\Delta t_k\|_2^2] > 0$), $\SE$ parallax requires \textbf{no} anti-collapse regularizer.
+\end{corollary}
+
+\subsection{Robust Multi-Horizon World-Frame Triangulation and Equirectangular Symmetry}
+
+While eq.~\eqref{eq:se3_loss} is exact at the population level, raw discrete panoramas with moving distractors and occlusion introduce three practical failure modes that we address cleanly in Proposition~\ref{prop:triang}:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Sub-pixel quantization cliff:} On a $H{\times}W$ equirectangular grid (azimuthal pixel pitch $\Delta\phi = 2\pi / W$), a 1-step translation produces angular parallax $\delta_{\mathrm{px}}(1) \approx \frac{\|\Delta t_1\|}{r_t \Delta\phi}$. When $\delta_{\mathrm{px}}(1) < 1$\,px, 1-step parallax falls below pixel quantization.
+  \item \textbf{Occlusion outliers:} Whenever a moving foreground distractor occludes the static landmark at frame $t$, $h(I_t)$ cannot see $p_t$, creating heavy-tailed quadratic outliers in MSE.
+  \item \textbf{Sample efficiency across $S^2$:} A $2.6\%$-area landmark appears at arbitrary azimuths and elevations.
+\end{enumerate}
+
+\begin{proposition}[All-Pairs World-Frame Cauchy Triangulation with Exact $\Otwo_W \times \mathbb{Z}_2$ Symmetry]
+\label{prop:triang}
+Define the world-frame triangulated estimate $w_t := R_t^\top h_\theta(I_t) + x_t$.
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{All-pairs multi-horizon coverage:} Minimizing the pairwise consistency loss over all $\binom{K}{2}$ frame pairs $(s, t)$ sampled within an episode,
+  \begin{equation}
+    \mathcal{L}_{\mathrm{triang}}(\theta)
+    \;=\;
+    \frac{1}{K^2}\sum_{s,t=1}^{K}
+    \frac{\sigma^2}{2}\log\!\left(1 + \frac{\|w_s - w_t\|_2^2}{\sigma^2}\right)
+    \;+\;
+    \lambda_c \big\|\E[R_t^\top h_\theta(I_t)]\big\|_2^2,
+    \label{eq:cauchy_triang}
+  \end{equation}
+  simultaneously aggregates every horizon $k = |s{-}t| \in \{1, \dots, T{-}1\}$ (strictly exceeding the $1.0$-pixel parallax floor without tuning a single $k$), while the redescending Cauchy M-estimator $\rho_\sigma(r^2) = \frac{\sigma^2}{2}\log(1 + r^2/\sigma^2)$ has bounded influence gradient $\nabla_w \rho_\sigma \propto \frac{w_s - w_t}{1 + \|w_s - w_t\|_2^2/\sigma^2} \to 0$ on occluded frames.
+  \item \textbf{Zero-blur $4W$-fold discrete spherical symmetry:} For any azimuthal pixel roll by $m \in \{0,\dots,W{-}1\}$ columns (exact rotation $R_z(2\pi m / W)$), horizontal flip ($y \mapsto -y$), and vertical flip ($z \mapsto -z$), the pixel permutation $g \in \Otwo_W \times \mathbb{Z}_2$ ($|\Otwo_{48} \times \mathbb{Z}_2| = 192$) acts without interpolation blur on the equirectangular grid with exact orthogonal action $M_g \in \mathrm{O}(3)$ on camera rays, so $M_g^\top h_\theta(g \cdot I_t)$ transforms identically to $p_t$.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Dense Multi-Object \texorpdfstring{$\SE$}{SE(3)} Parallax Warping and Gauge-Free Local Tokenization}
+\label{sec:dense_theory}
+
+While Proposition~\ref{prop:triang} recovers a single global 3D landmark coordinate $p_t \in \R^3$, real $360^\circ$ scenes contain continuous surfaces (floors, walls) and multiple static objects at varying metric depths alongside far-field skyboxes ($\kappa^* = 0$) and moving distractors. We directly generalize the pure $\SO$ ray alignment of $360^\circ$-JEPA~\cite{zhang2026panojepa} to a dense per-ray metric inverse-depth field $\kappa_\theta(I_t) \in \R_{\ge 0}^{H \times W}$ ($\kappa_{ij} = 1/r_{ij}$).
+
+\begin{proposition}[Dense Per-Ray $\SE$ Parallax Identifiability and Commuting Local Tokenization]
+\label{prop:dense_se3}
+For each spherical pixel ray $d_{ij} \in S^2$ with predicted inverse depth $\hat{\kappa}_{ij} \ge 0$, define the differentiable $\SE$ spherical ray warp $\Phi_{\Delta R_k, \Delta t_k, \hat{\kappa}} : S^2 \to S^2$ by
+\begin{equation}
+  u_{ij}(\hat{\kappa})
+  \;:=\;
+  \frac{\Delta R_k\big(d_{ij} - \hat{\kappa}_{ij}\,\Delta t_k\big)}{\big\|\Delta R_k\big(d_{ij} - \hat{\kappa}_{ij}\,\Delta t_k\big)\big\|_2},
+  \qquad
+  \hat{\kappa}_{ij}' \;=\; \frac{\hat{\kappa}_{ij}}{\|d_{ij} - \hat{\kappa}_{ij}\,\Delta t_k\|_2}.
+  \label{eq:dense_se3_warp}
+\end{equation}
+Then:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Strict generalization of $360^\circ$-JEPA:} Setting $\hat{\kappa} \equiv 0$ (or $\Delta t_k = 0$) reduces~\eqref{eq:dense_se3_warp} identically to the pure rotational ray flow $u_{ij}(0) = \Delta R_k d_{ij}$ of~\cite{zhang2026panojepa}, on which $\hat{\kappa}$ has identically zero gradient.
+  \item \textbf{Exact multi-object \& skybox separation:} On any rigid textured static surface with true inverse depth $\kappa^*_{ij} > 0$ (floor or arbitrary $M$ static objects), the surface point $p_{ij} = d_{ij}/\kappa^*_{ij}$ projects to ray $u_{ij}(\kappa^*_{ij})$ in frame $t{+}k$; on the far-field skybox ($\kappa^*_{ij} = 0$), $\Delta t_k$ induces zero parallax and $\hat{\kappa}_{ij} = 0$ uniquely minimizes warping residual.
+  \item \textbf{Eliminating the spatial-shift gauge and mean-shift collapse in latent space:} When aligning learned latent feature maps $F(I_t)$ and $F(I_{t+k}) \circ \Phi_{\Delta R_k, \Delta t_k, \hat{\kappa}}$ without RGB pixel reconstruction loss, two subtle failure modes arise: (a)~a deep convolutional target map $F_\theta$ possesses a \emph{spatial-shift gauge freedom} whose multi-pixel receptive field can internally shift features to absorb parallax, allowing wrong $\hat{\kappa} \neq \kappa^*$; and (b)~combining un-centered \VICReg with channel-wise $L^2$ normalization admits a \emph{mean-shift collapse} ($e = \mu + \epsilon$ with $\|\mu\| \gg 1$ achieves zero \VICReg loss while $e/\|e\|_2$ collapses to a constant). Separating the target into a strictly pointwise ($1{\times}1$ MLP) latent tokenizer $E_\phi$ with exact channel standardization $\tilde{z} = (E_\phi(I) - \mu)/\sigma$ guarantees exact warp commutation $E_\phi(I \circ \Phi) \equiv E_\phi(I) \circ \Phi$, eliminating both failure modes while requiring zero RGB decoder and zero depth labels.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Part~1 is immediate from substituting $\hat{\kappa}_{ij} = 0$ or $\Delta t_k = 0$ into~\eqref{eq:dense_se3_warp}. For Part~2, a static 3D surface point at camera-frame position $p_{ij} = r^*_{ij} d_{ij}$ transforms via~\eqref{eq:se3_law} to $p'_{ij} = \Delta R_k(r^*_{ij} d_{ij} - \Delta t_k) = r^*_{ij}\,\Delta R_k(d_{ij} - \kappa^*_{ij} \Delta t_k)$, whose unit bearing is exactly $u_{ij}(\kappa^*_{ij})$ and whose transformed inverse depth is $1/\|p'_{ij}\|_2 = \kappa^*_{ij}/\|d_{ij} - \kappa^*_{ij}\Delta t_k\|_2$. For Part~3, any pointwise map $E_\phi$ acts independently on each ray's appearance, so $(E_\phi(I) \circ \Phi)(d_{ij}) = E_\phi(I(\Phi(d_{ij}))) = E_\phi(I \circ \Phi)(d_{ij})$ identically; when $E_\phi$ is locally injective (enforced by \VICReg) and exact standardization enforces zero mean and unit channel variance across rays, $\tilde{z}$ cannot collapse by mean shift and $\tilde{z}(I_t) = \tilde{z}(I_{t+k}) \circ \Phi_{\Delta R_k,\Delta t_k,\hat{\kappa}}$ holds along every non-constant textured surface ray if and only if $\hat{\kappa}_{ij} = \kappa^*_{ij}$.
+\end{proof}
+
+\begin{remark}[Pointwise Commutation vs.\ Stop-Gradient Local Tokenizers]
+Because Proposition~\ref{prop:dense_se3} Part~3 enforces exact warp commutation $E_\phi(I \circ \Phi) \equiv E_\phi(I) \circ \Phi$ via a pointwise ($1{\times}1$) map, dense $\SE$ ray-warping sits cleanly between classical RGB photometric SfM~\cite{zhou2017sfmlearner,godard2019monodepth2} and deep latent JEPA: it learns a standardized, exposure-invariant latent color manifold via \VICReg with no pixel decoder. Importantly, spatial-shift gauge collapse arises when a multi-pixel target map is \emph{jointly} trained through the warp loss; when the target tokenizer is instead \emph{stop-gradient detached} from the warp loss (trained solely by single-frame \VICReg, as in JEPA), a compact $3{\times}3$ local-patch tokenizer cannot learn depth-dependent spatial shifts and empirically improves denoising on real compressed JPEG panoramas (Experiment~6B).
+\end{remark}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=3pt, align=center, font=\small, inner sep=5pt, minimum height=1.15cm},
+  arr/.style={-{Latex[length=2.3mm]}, thick}
+]
+  \node[box, fill=blue!7, minimum width=3.1cm] (img) {Equirectangular\\$360^\circ$ Frame $I_t$\\($24{\times}48$ RGB)};
+  \node[box, fill=gray!10, right=0.65cm of img, minimum width=2.8cm] (enc) {Circular-Pad\\Spherical CNN\\$h_\theta(I_t) \in \R^3$};
+
+  \node[box, fill=red!8, above right=0.25cm and 0.95cm of enc, minimum width=5.6cm] (so3) {
+    \textbf{$\SO$-Equivariant / Forward JEPA}\\
+    $\|h(I_t) - \Delta R_k^\top h(I_{t+k})\|_2^2 + \mathcal{R}_{\mathrm{var}}$\\
+    \footnotesize\textcolor{red!70!black}{Skybox $b_\infty \in \ker(\mathcal{D}_k) \implies$ $0$ loss, depth $R^2 \le 0$}
+  };
+
+  \node[box, fill=green!9, below right=0.25cm and 0.95cm of enc, minimum width=5.6cm] (se3) {
+    \textbf{$\SE$-Equivariant Parallax Triangulation}\\
+    $w_t = R_t^\top h_\theta(I_t) + x_t$,\quad $\rho_\sigma(\|w_s - w_t\|_2^2)$\\
+    \footnotesize\textcolor{green!45!black}{Skybox gives $\|x_s - x_t\|_2^2 > 0$; static $p_t \implies w_s = w_t = X_{\mathrm{obj}}$}
+  };
+
+  \draw[arr] (img) -- (enc);
+  \draw[arr, red!70!black] (enc.east) -- ++(0.35,0) |- (so3.west);
+  \draw[arr, green!45!black] (enc.east) -- ++(0.35,0) |- (se3.west);
+\end{tikzpicture}
+\caption{\textbf{Mechanism separating $\SO$ blindness from $\SE$ parallax identifiability.} Under $\SO$-equivariant or action-conditioned forward JEPA, any far-field skybox ray $b_\infty(t)$ lies in the exact nullspace of $z_t - \Delta R_k^\top z_{t+k}$ and achieves zero loss with zero depth information. Under $\SE$-equivariant parallax triangulation, skybox features incur full trajectory-displacement error $\|x_s - x_t\|_2^2$, forcing $h_\theta(I_t)$ to reject the $97\%$ skybox, slow clouds, and moving distractors and lock onto exact metric 3D position $p_t$.}
+\label{fig:mechanism}
+\end{figure}
+
+\section{Experiments}
+\label{sec:experiments}
+
+We validate Theorems~\ref{thm:so3_blind}--\ref{thm:se3_ident}, Corollary~\ref{cor:anticollapse}, and Propositions~\ref{prop:triang}--\ref{prop:dense_se3} across six progressive benchmarks, all evaluated strictly on untouched held-out test episodes with frozen encoders (probes and 5-step rollout dynamics fitted strictly on Train latents; zero position or depth labels used during representation learning).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_panoramas.png}
+\caption{\textbf{Procedural $24{\times}48$ $360^\circ$ equirectangular RGB benchmarks.} \textbf{A (Experiment~2):} Single textured static landmark ($R_{\mathrm{obj}}{=}1.05$\,m, $2.6\%$ of pixels) against a rich multi-frequency far-field skybox and drifting clouds ($97.4\%$ of pixels). \textbf{B (Experiment~3):} Adds an independently moving cyan/emerald foreground distractor sphere ($R_{\mathrm{dyn}}{=}0.95$\,m) with true z-buffer mutual occlusion (notice exact $360^\circ$ azimuthal seam wraparound at $t{=}0, 24$).}
+\label{fig:panoramas}
+\end{figure}
+
+\subsection{Experiment 1: 12D Spherical Ray Vectors (Clean Geometric Proof-of-Concept)}
+\label{sec:exp1}
+
+We first isolate the pure spherical geometry on 12D ray-vector observations $x_t = (\hat{p}_t, b_1(t), b_2(t), c_t) \in \R^{12}$ combining one near-field bearing $\hat{p}_t = p_t / r_t$, two far-field celestial rays $b_1, b_2$ ($r = \infty$), and one slow drifting cloud ray $c_t$ ($\rho = 0.96$), evaluated on both $\SE$ \texttt{translation\_parallax} and $\SO$ \texttt{pure\_rotation} ($\Delta t = 0$) across 5 seeds with an identical 3,123-parameter MLP encoder ($d = 3$). Because far-field rays tie near-field 3D position in 1-step linear forward predictability ($R^2 = 0.9948$ vs.\ $0.9948$), forward prediction alone cannot distinguish them.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Experiment~1 (12D Spherical Rays, untouched private test, 5 seeds, $d=3$).} Mean (worst-seed min) across 5 seeds. On low-dimensional rays, forward prediction alone (\texttt{ego\_fwd\_jepa}), passive alignment, \SIGReg, and pixel/ray autoencoders all fail metric depth, while translational inverse dynamics (\texttt{ego\_idm\_fwd}) uniquely breaks the far-field tie. Under \texttt{pure\_rotation} ($\Delta t = 0$), all methods fail depth completely.}
+\label{tab:exp1_rays}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method (5 seeds, 3,123 params) & $R^2(p_t)$ lin & $R^2(r_t)$ MLP (min) & Depth RMSE & 5-step $R^2(r_{t+5})$ & Far-bg $R^2$ & Cloud $R^2$ \\
+\midrule
+\multicolumn{7}{l}{\textit{Condition 1: $\SE$ \texttt{translation\_parallax} ($\Delta t \neq 0$)}} \\
+Raw 12D Observation Reference & $0.944$ & $0.983$ & $0.095$ & $0.202$ & $1.000$ & $1.000$ \\
+\texttt{passive\_ray\_jepa} & $0.082$ & $-0.078$ ($-0.153$) & $0.748$ & $-0.072$ & $+0.259$ & $+0.416$ \\
+\texttt{passive\_sigreg} & $0.093$ & $-0.074$ ($-0.104$) & $0.747$ & $-0.070$ & $+0.242$ & $+0.460$ \\
+\texttt{ego\_fwd\_jepa} & $0.141$ & $-0.065$ ($-0.126$) & $0.744$ & $-0.075$ & $+0.291$ & $+0.237$ \\
+\texttt{ego\_pred\_ae} & $0.057$ & $-0.062$ ($-0.073$) & $0.743$ & $-0.054$ & $+0.059$ & $+0.689$ \\
+\texttt{ego\_idm} & $0.984$ & $0.911$ ($0.889$) & $0.215$ & $0.886$ & $-0.036$ & $-0.063$ \\
+\textbf{\texttt{ego\_idm\_fwd}} & \textbf{0.984} & \textbf{0.912} (\textbf{0.898}) & \textbf{0.212} & \textbf{0.896} & \textbf{$-0.035$} & \textbf{$-0.063$} \\
+\midrule
+\multicolumn{7}{l}{\textit{Condition 2: $\SO$ \texttt{pure\_rotation} ($\Delta t = 0$, $360^\circ$-JEPA regime)}} \\
+\texttt{passive\_ray\_jepa} & $0.227$ & $-0.330$ ($-0.371$) & $0.838$ & --- & $+0.270$ & --- \\
+\texttt{ego\_fwd\_jepa} & $0.237$ & $-0.324$ ($-0.386$) & $0.836$ & --- & $+0.267$ & --- \\
+\texttt{ego\_idm\_fwd} (rot.\ IDM) & $0.337$ & $-0.224$ ($-0.289$) & $0.805$ & --- & $+0.260$ & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:exp1_rays} confirms Theorem~\ref{thm:so3_blind} starkly: \texttt{ego\_fwd\_jepa} collapses onto far-field rays ($R^2(r_t) = -0.065$, far-background $+0.291$), while \texttt{ego\_idm\_fwd} recovers metric depth ($R^2 = 0.912$, min $0.898$) and 5-step depth rollout ($0.896$ vs.\ raw 12D $0.202$) with zero far-field or cloud leakage. Under $\SO$ \texttt{pure\_rotation}, even \texttt{ego\_idm\_fwd} fails depth completely ($-0.224$).
+
+\subsection{Experiment 2: Raw \texorpdfstring{$24{\times}48$}{24x48} Equirectangular Pixels, Unstructured IDM Failure, and the \texorpdfstring{$1$}{1}-Pixel Parallax Cliff}
+\label{sec:exp2}
+
+We next jump from 12D ray vectors to physically exact ray-traced $24{\times}48$ RGB equirectangular panoramas (180 train / 45 val / 55 untouched test episodes $\times$ 40 steps; Figure~\ref{fig:panoramas}A). The anti-aliased textured static sphere occupies only $2.58\%$ of pixels ($97.42\%$ far-field skybox + clouds). All 7 self-supervised methods share an identical 58,299-parameter circular-padding spherical ConvNet encoder (\texttt{Pixel360Encoder}, $d=3$) with fixed camera-ray positional encoding, identical $k=4$ horizon pairs ($2.28$\,px mean parallax), and identical 700-step budget. A supervised pixel CNN oracle trained with ground-truth $(p_t, r_t)$ labels achieves $R^2(p_t) = 0.984$, $R^2(r_t) = 0.867$ on \texttt{translation\_parallax} (and $0.940$ on \texttt{pure\_rotation}), confirming monocular depth is cleanly encoded in the raw pixels.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Experiment~2 (Raw $24{\times}48$ $360^\circ$ RGB Pixels, untouched test, 3 seeds, 58,299-param circular CNN, $k=4$).} Crucially, \texttt{ego\_idm\_mlp}---which won Experiment~1 on rays---fails completely on raw pixels ($-0.058$) alongside all 5 other baselines (21/21 baseline encoders fail). Only \texttt{se3\_parallax\_jepa} recovers metric 3D geometry, matching or exceeding the supervised oracle on converged seeds (seeds 0 and 2) while seed~1 lingered mid-escape at step 700 (cleanly flagged by $5\text{--}12{\times}$ higher unsupervised train loss; eliminated in Experiment~3).}
+\label{tab:exp2_pixels}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method ($k=4$, 58,299 params) & $R^2(p_t)$ lin & $R^2(r_t)$ MLP & Depth RMSE & Norm $\alpha\|z\|$ & 5-step $\SE$ $r_{t+5}$ & Skybox $R^2$ \\
+\midrule
+\textit{Supervised Pixel CNN Oracle (labels)} & $0.984$ & $0.867$ & $0.270$ & --- & --- & --- \\
+\texttt{passive\_ray\_jepa} (3 seeds) & $-0.027$ & $-0.047$ & $0.759$ & $-0.166$ & $-4.388$ & $+0.303$ \\
+\texttt{passive\_sigreg} (3 seeds) & $-0.036$ & $-0.051$ & $0.760$ & $-1.996$ & $-6.088$ & $+0.220$ \\
+\texttt{ego\_fwd\_jepa} (3 seeds) & $-0.026$ & $-0.021$ & $0.749$ & $-0.029$ & $-4.152$ & $+0.315$ \\
+\texttt{so3\_equiv\_jepa}~\cite{zhang2026panojepa} (3 seeds) & $-0.025$ & $-0.001$ & $0.742$ & $+0.033$ & $-3.899$ & $+0.314$ \\
+\texttt{ego\_idm\_mlp} (MLP + known $\Delta R_4$) & $-0.025$ & $-0.058$ & $0.762$ & $-1.666$ & $-4.299$ & $+0.220$ \\
+\texttt{ego\_pred\_ae} (pixel next-frame AE) & $-0.018$ & $-0.026$ & $0.751$ & $-0.341$ & $-3.993$ & $+0.302$ \\
+\midrule
+\textbf{\texttt{se3\_parallax\_jepa} (mean, 3 seeds)} & \textbf{+0.748} & \textbf{+0.615} & \textbf{0.409} & $-0.722$ & $-12.05$ & \textbf{+0.001} \\
+\quad $\hookrightarrow$ seed 0 (unsup.\ loss $0.029$) & \textbf{+0.991} & \textbf{+0.899} & \textbf{0.235} & \textbf{+0.895} & \textbf{+0.889} & $-0.007$ \\
+\quad $\hookrightarrow$ seed 2 (unsup.\ loss $0.073$) & \textbf{+0.980} & \textbf{+0.849} & \textbf{0.288} & \textbf{+0.819} & \textbf{+0.758} & $-0.009$ \\
+\quad $\hookrightarrow$ seed 1 (unsup.\ loss $0.349$, mid-escape) & $+0.273$ & $+0.096$ & $0.705$ & $-3.879$ & $-37.80$ & $+0.018$ \\
+\midrule
+\texttt{pure\_rotation / so3\_equiv\_jepa} (3 seeds) & $-0.028$ & $-0.065$ & $0.768$ & --- & --- & $+0.301$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Three sharp empirical boundaries on raw pixels.}
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Unstructured IDM barrier:} Even when handed exact $\Delta R_4$ and $k{=}4$ pairs, \texttt{ego\_idm\_mlp} stalls at $R^2(r_t) = -0.058$ (skybox $+0.220$), whereas parameter-free \texttt{se3\_parallax\_jepa} hits $R^2(p_t) = +0.991$, $R^2(r_t) = +0.899$ (beating the supervised oracle's $0.867$), direct scaled-norm depth $+0.895$ without an MLP probe, and zero-shot analytical 5-step $\SE$ depth rollout $+0.889$ ($+0.979$ on 3D position).
+  \item \textbf{Anti-collapse regularizers backfire (Corollary~\ref{cor:anticollapse}):} Adding a VICReg-style variance floor ($0.1 \sum_j \max(0, 1{-}\mathrm{std}(z_j))^2$) to \texttt{se3\_parallax\_jepa} across 3 seeds collapses validation depth from $+0.87$ to $-0.032$ ($[-0.058, -0.010]$) while inflating skybox encoding from $-0.018$ to $+0.298$.
+  \item \textbf{The $1.0$-pixel parallax phase transition (Figure~\ref{fig:cliff}):} Sweeping horizon $k \in \{1, 2, 3, 4, 6\}$ on the untouched test split shows an abrupt transition right across $1.0$ pixel of mean angular parallax: $k{=}1$ ($0.79$\,px) fails completely ($R^2(p_t){=}+0.003$, $R^2(r_t){=}+0.021$), while $k{=}2$ ($1.37$\,px) jumps immediately to $R^2(p_t){=}+0.928$, $R^2(r_t){=}+0.697$, peaking at $k{=}4$ ($2.28$\,px, $R^2(p_t){=}+0.990$, $R^2(r_t){=}+0.876$).
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.86\textwidth,
+  height=5.2cm,
+  xlabel={Mean angular parallax $\bar{\delta}_{\mathrm{px}}(k)$ (pixels on $24{\times}48$ grid)},
+  ylabel={Held-out Test $R^2$},
+  xmin=0.5, xmax=3.2,
+  ymin=-0.12, ymax=1.18,
+  grid=both,
+  grid style={gray!20},
+  legend pos=south east,
+  legend style={font=\small, fill=white, fill opacity=0.9},
+  tick label style={font=\small},
+  label style={font=\small},
+  every axis plot/.append style={line width=1.4pt, mark size=2.6pt}
+]
+  \draw[dashed, thick, red!70!black] (axis cs:1.0, -0.12) -- (axis cs:1.0, 1.18)
+    node[pos=0.35, right, font=\footnotesize, text=red!70!black] {1.0\,px floor};
+  \addplot[color=blue!75!black, mark=*] coordinates {
+    (0.79, 0.0029)
+    (1.37, 0.9279)
+    (1.85, 0.9861)
+    (2.28, 0.9897)
+    (2.97, 0.9873)
+  };
+  \addlegendentry{3D Position $R^2(p_t)$ (linear)}
+
+  \addplot[color=teal!80!black, mark=square*] coordinates {
+    (0.79, 0.0205)
+    (1.37, 0.6968)
+    (1.85, 0.8694)
+    (2.28, 0.8760)
+    (2.97, 0.8425)
+  };
+  \addlegendentry{Metric Depth $R^2(r_t)$ (MLP)}
+
+  \addplot[color=orange!85!black, mark=triangle*, dashed] coordinates {
+    (0.79, 0.053)
+    (1.37, -0.009)
+    (1.85, -0.008)
+    (2.28, -0.007)
+    (2.97, -0.008)
+  };
+  \addlegendentry{Far-Field Skybox Leakage $R^2(R_t)$}
+
+  \node[font=\scriptsize, above] at (axis cs:0.79, 0.06) {$k{=}1$};
+  \node[font=\scriptsize, above left] at (axis cs:1.37, 0.93) {$k{=}2$};
+  \node[font=\scriptsize, above] at (axis cs:1.85, 0.99) {$k{=}3$};
+  \node[font=\scriptsize, above] at (axis cs:2.28, 0.99) {$k{=}4$};
+  \node[font=\scriptsize, above] at (axis cs:2.97, 0.99) {$k{=}6$};
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{The $1.0$-pixel angular parallax phase transition (Experiment~2, untouched test split).} Training \texttt{se3\_parallax\_jepa} on $k{=}1$ pairs ($0.79$\,px mean parallax) falls below pixel quantization and collapses. Stepping across $1.0$\,px ($k{\ge}2$) triggers an immediate phase transition to near-oracle 3D position ($0.990$) and metric depth ($0.876$) while driving skybox leakage below zero.}
+\label{fig:cliff}
+\end{figure}
+
+\subsection{Experiment 3: Occluded \texorpdfstring{$360^\circ$}{360-deg} Panoramas with Moving Foreground Distractor (Unified 5-Seed Equal-Budget Benchmark)}
+\label{sec:exp3}
+
+Experiment~2 still had two limitations: pairwise $k{=}4$ MSE suffered a delayed saddle-escape tail on 1/3 seeds, and the scene had no moving foreground distractors or occlusion. Experiment~3 introduces an independently moving cyan/emerald foreground sphere $q_{\mathrm{dyn}}(t)$ ($R_{\mathrm{dyn}}{=}0.95$\,m) that violates rigid-world $\SE$ kinematics and occludes the static landmark via a depth z-buffer (120 train / 35 val / 45 untouched private test episodes $\times$ 32 steps; Figure~\ref{fig:panoramas}B).
+
+We evaluate \textbf{all 5 methods across 5 seeds ($0\text{--}4$) under a strictly matched 160-epoch single-pass budget} (zero restarts, exact 58,299-param \texttt{Pixel360Encoder}) using Proposition~\ref{prop:triang}'s all-pairs world-frame Cauchy triangulation with exact $192$-fold $\Otwo_{48} \times \mathbb{Z}_2$ symmetry and unbiased gauge anchor $\lambda_c \|\E[R_t^\top h]\|_2^2$ (\texttt{se3\_cauchy\_world\_sym}), alongside an ablation removing Cauchy loss and dihedral symmetry (\texttt{se3\_mse\_world\_nosym}), matched \texttt{so3\_equiv\_jepa}, matched \texttt{ego\_fwd\_jepa}, and a \texttt{pure\_rotation} ($\Delta t = 0$) control.
+
+\input{table_exp3_5seed}
+
+Table~\ref{tab:exp3_occluded} and Figure~\ref{fig:exp3_bars} demonstrate four decisive gains from lifting pairwise MSE to all-pairs world-frame Cauchy triangulation with exact equirectangular symmetry under a strictly matched 160-epoch budget: (i)~100\% single-pass convergence across all 5/5 seeds with zero restarts ($R^2(p_t) = +0.992$, min $+0.982$; $R^2(r_t) = +0.886$, min $+0.777$, max $+0.924$; zero-shot analytical 5-step $\SE$ depth rollout $+0.877$), completely eliminating Experiment~2's delayed-escape tail (and scaling further to $R^2(r_t) = +0.910\text{--}+0.927$ at 220 epochs / multi-horizon dihedral Huber); (ii)~a $+0.707$ mean ($+1.088$ worst-seed) depth gain over \texttt{se3\_mse\_world\_nosym} ($+0.179$, min $-0.310$, where 3/5 seeds collapsed under occlusion); (iii)~clean simultaneous rejection of all three distractors (moving foreground $q_{\mathrm{dyn}} = -0.037$, far-field skybox $-0.033$, and drifting clouds $-0.033$); and (iv)~strict verification that setting $\Delta t = 0$ (\texttt{pure\_rotation}) destroys 3D metric geometry ($R^2(p_t) = -0.007$; without translational scale anchoring, latents collapse near zero with only a small $+0.140$ residual nonlinear depth signal from constant-per-episode apparent radius, while non-collapsed \texttt{so3\_equiv\_jepa} under pure rotation scores $-0.074$).
+
+\subsection{Experiment 4: Dense Multi-Object \texorpdfstring{$360^\circ$}{360-deg} Metric Depth Field (Generalizing \texorpdfstring{$360^\circ$}{360-deg}-JEPA)}
+\label{sec:exp4}
+
+To move beyond single-landmark $d{=}3$ representations, we evaluate Proposition~\ref{prop:dense_se3} on a dense multi-object $32{\times}64$ equirectangular $360^\circ$ benchmark (100 train / 25 val / 35 untouched test episodes $\times$ 20 steps) containing a textured static floor ($44.3\%$ of rays), \textbf{4 distinct textured static 3D spheres} at varying depths ($4.8\%$), a far-field skybox ($\kappa^* = 0$, $49.6\%$), z-buffer mutual occlusion, and an independently moving foreground distractor ($1.3\%$). All five methods share an identical 58,241-parameter circular-padding spherical U-Net (\texttt{DenseSphereUNet}, pure RGB input with exact azimuthal equivariance, 420 steps, 3 seeds): (1)~a supervised dense oracle trained on ground-truth $\kappa^*$; (2)~pure $\SO$ dense \texttt{so3\_360jepa}~\cite{zhang2026panojepa} ($\kappa \equiv 0$, identical standardized local tokenizer and Cauchy loss); (3)~a \texttt{pure\_rotation} ($\Delta t = 0$) control; (4)~classical multi-scale RGB \texttt{dense\_photometric\_sfm}~\cite{zhou2017sfmlearner,godard2019monodepth2}; and (5)~our pure latent-space \texttt{dense\_se3\_360jepa} combining multi-scale ($32{\times}64$ and $16{\times}32$) bidirectional $\SE$ ray warping of standardized $1{\times}1$ local tokenizer embeddings with a scale-normalized Cauchy M-estimator and zero RGB pixel reconstruction loss.
+
+\input{table_exp4_dense}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_dense_depth_maps.png}
+\caption{\textbf{Dense multi-object $360^\circ$ metric inverse-depth recovery on unseen test frames (Experiment~4, seed~0).} Pure $\SO$ \texttt{so3\_360jepa}~\cite{zhang2026panojepa} (row~3, linear probe) fails metric depth completely, hallucinating high disparity on the distant sky sun and flat green across changing floor altitudes. With zero RGB pixel loss and zero depth labels, our pure latent-space \texttt{dense\_se3\_360jepa} (row~5) tracks dynamic floor altitude changes ($t{=}2 \to 8 \to 14$), elevates all four static 3D spheres cleanly above the zero-disparity sky, and matches classical RGB \texttt{Photometric SfM} (row~4) with an even cleaner sky floor.}
+\label{fig:dense_depth}
+\end{figure}
+
+Table~\ref{tab:exp4_dense} and Figure~\ref{fig:dense_depth} confirm Proposition~\ref{prop:dense_se3} across all three seeds on unseen multi-object scenes:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Pure latent-space recovery matches RGB Photometric SfM:} With zero RGB pixel loss and zero depth labels, \texttt{dense\_se3\_360jepa} recovers direct metric disparity at $R^2 = +0.820 \pm 0.021$, MAE $0.0602 \pm 0.0041\,\mathrm{m}^{-1}$, and Pearson $r = +0.914 \pm 0.009$, matching \texttt{dense\_photometric\_sfm} ($R^2 = +0.831 \pm 0.008$, MAE $0.0606$, $r = +0.926$) while achieving a cleaner zero-disparity sky ($0.048$ vs.\ $0.066$).
+  \item \textbf{$+0.994$ frozen-probe gain over $\SO$ $360^\circ$-JEPA and sharp $\Delta t = 0$ control:} Under the exact same architecture and tokenizer, setting $\kappa \equiv 0$ (\texttt{so3\_360jepa}) collapses frozen-feature depth probing to $R^2 = -0.222 \pm 0.703$ (vs.\ $+0.771 \pm 0.069$ for \texttt{dense\_se3\_360jepa}), while training \texttt{dense\_se3\_360jepa} on pure rotation ($\Delta t = 0$) collapses direct metric disparity to $R^2 = -0.016 \pm 0.007$ ($r = +0.036$).
+  \item \textbf{Empirical trade-off on tiny isolated spheres:} While Figure~\ref{fig:dense_depth} confirms that \texttt{dense\_se3\_360jepa} cleanly localizes and elevates all four static spheres above the skybox, within-mask disparity variance strictly inside the small $4.8\%$ sphere pixels remains sharper for direct RGB \texttt{dense\_photometric\_sfm} ($R^2_{\mathrm{4obj}} = +0.526$ vs.\ $-0.047$ for our pure-latent model, where the learned tokenizer smooths fine contrast inside 3--5\,px spheres; supervised oracle $+0.502$).
+\end{enumerate}
+
+\subsection{Experiment 5: Noisy Integrated Odometry Drift and Uncalibrated Translation Scale}
+\label{sec:exp5}
+
+A key practical question for embodied world models is whether $\SE$-equivariant parallax requires noiseless, metrically calibrated ego-motion. We stress-test our single-pass \texttt{se3\_cauchy\_world\_sym} encoder (58,299 params, 150 epochs, $K_{\mathrm{sub}}{=}16$, 3 seeds) on Experiment~3's occluded dynamic-distractor panoramas under seven corrupted training odometry regimes (all evaluated strictly on the untouched private test split, with a self-supervised Cauchy scale schedule normalized solely by the observed trajectory step RMS):
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+  \item \textbf{Part~A (Integrated 32-step sensor drift):} Independent per-step Gaussian noise is added to both rotation increments ($\sigma_\theta \in \{0^\circ, 1^\circ, 2^\circ, 5^\circ\}$/step) and translations ($\sigma_t \in \{0\%, 5\%, 10\%, 20\%\}$ of step RMS) \emph{before} integrating $\tilde{R}_{t+1} = \exp([\Delta\tilde{\omega}_t]_\times)\tilde{R}_t$ and $\tilde{x}_{t+1} = \tilde{x}_t + \tilde{R}_t^\top \Delta\tilde{t}_t$, producing realistic accumulated end-of-episode drift up to $26.0^\circ$ and $0.86$\,m.
+  \item \textbf{Part~B (Uncalibrated translation scale):} (i)~\texttt{uncal\_global\_0.4x} rescales all training translations by an unknown global factor $\alpha = 0.40$ (directly testing Theorem~\ref{thm:se3_ident} Part~2); (ii)~\texttt{uncal\_unit\_dir} discards speed magnitude entirely ($\Delta\tilde{t}_t = \Delta t_t / \|\Delta t_t\|_2$, heading direction only); and (iii)~\texttt{uncal\_ep\_scale} multiplies each training episode by an independent random unknown scale $\alpha_e \sim \mathrm{Uniform}[0.5, 1.5]$ (the monocular visual-odometry regime).
+\end{itemize}
+
+\input{table_exp5_odometry}
+
+Table~\ref{tab:exp5_odometry} and Figure~\ref{fig:exp5_odometry} reveal three striking robustness properties:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Cauchy triangulation absorbs severe integrated odometry drift:} Across 3/3 seeds at $2^\circ$/$10\%$ ($10.4^\circ$/$0.37$\,m end drift) and even extreme $5^\circ$/$20\%$ ($26.0^\circ$/$0.86$\,m end drift), 3D position remains $R^2(p_t) = +0.984$ (min $+0.983$) and metric depth $R^2(r_t) = +0.912$ (min $+0.875$) with zero moving-distractor leakage ($-0.037$). Geometrically, the redescending Cauchy M-estimator automatically downweights severely drifted long-horizon pairs $|s{-}t| \gg 10$ while preserving tight triangulation consensus across low-drift short-to-medium horizons, leaving only predictable errors-in-variables scale attenuation ($\hat{\alpha}: 0.973 \to 0.778$).
+  \item \textbf{Exact scale-invariant recovery under unknown global scale (Theorem~\ref{thm:se3_ident} Part~2):} Under $\Delta\tilde{t} = 0.40\,\Delta t$, every single seed recovers $\hat{\alpha} = 0.390$ (zero variance across 3/3 seeds), $R^2(p_t) = +0.994$, $R^2(r_t) = +0.906$, and direct scale-aligned $R^2 = +0.994$ without any linear probe matrix.
+  \item \textbf{Recovery from per-episode random scales and heading-only motion:} Remarkably, even when every training episode carries a different unknown scale $\alpha_e \sim U[0.5, 1.5]$, 3/3 seeds average out per-episode scale noise to the population mean ($\hat{\alpha} \approx 0.92$) and recover $R^2(p_t) = +0.991$, $R^2(r_t) = +0.888$, and zero-shot 5-step depth rollout $+0.879$. Even discarding translation speed magnitude altogether (\texttt{uncal\_unit\_dir}) recovers $R^2(p_t) = +0.980$, $R^2(r_t) = +0.824$ on 2/3 seeds (with $\hat{\alpha} \approx 2.20$, matching $1/\E[\|\Delta t\|]$).
+\end{enumerate}
+
+\subsection{Experiment 6: Real-World \textsc{Holo360D} Multi-Scene Indoor+Outdoor Panoramas and Auto-Exposure Invariance}
+\label{sec:exp6}
+
+Finally, we validate Proposition~\ref{prop:dense_se3} on real-world handheld $360^\circ$ camera+LiDAR video from \textsc{Holo360D}~\cite{ou2026holo360d}, which introduces real JPEG compression, textureless white ceilings and walls, outdoor sky, moving pedestrians/vehicles, rolling camera tilt, and masked human operators. We stream 9 official scenes at $64{\times}128$ resolution---6 official \texttt{train} scenes (4 indoor: \texttt{Indoor\_012/013/014/017}; 2 outdoor: \texttt{Outdoor\_008/010}; 100 frames/scene, training strictly on frames $0\text{--}79$ with exact circular azimuthal-roll augmentation) and 3 completely unseen official \texttt{test} buildings (\texttt{Indoor\_001}, \texttt{Indoor\_016}, \texttt{Outdoor\_004}; 45 frames/scene)---verifying exact canonical $\SE$ pose-to-ERP alignment on all 9 scenes (0.8--8.1\,cm median LiDAR reprojection error, cutting RGB warp L1 error by $25\text{--}58\%$ relative to $\SO$). All ten methods (30 independently trained models across 3 seeds) share a matched 119,733-parameter 4-scale circular-padding U-Net trained from scratch for 420 steps, weighting warping and \VICReg losses strictly over valid non-operator pixels (and sharing the same standard $0.002$ edge-aware disparity smoothness~\cite{godard2019monodepth2}). For real compressed panoramas, we pair our stop-gradient detached tokenizer $E_\phi$ with \emph{per-frame masked input standardization} $\tilde{I}_t = (I_t - \mu_t)/\sigma_t$ (yielding algebraic invariance to per-frame affine exposure shifts $I'_t = \gamma_t I_t + \beta_t$). We evaluate against real LiDAR \texttt{mesh\_depth} on both held-out future viewpoints ($t \ge 80$) and the 3 unseen test buildings, under clean video (Part~A) and per-frame camera auto-exposure jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$; Part~B), where we add two controlled exposure-robust photometric baselines---per-frame standardized RGB (\texttt{dense\_photometric\_std}, isolating standardization from latent tokenization) and circular Monodepth2 SSIM+L1 (\texttt{dense\_photometric\_ssim}~\cite{godard2019monodepth2})---plus a stop-gradient detached $3{\times}3$ local-patch tokenizer ($d{=}8$).
+
+\input{table_exp6_holo360d}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_holo360d_real_depth.png}
+\caption{\textbf{Real-world \textsc{Holo360D}~\cite{ou2026holo360d} indoor and outdoor $360^\circ$ metric inverse-depth recovery (Experiment~6, $64{\times}128$, seed~0).} Dark regions mark the dataset's valid-pixel/operator masks. Pure $\SO$ \texttt{so3\_360jepa} (row~3, linear probe) collapses toward flat high disparity across both rooms and distant outdoor sky/trees. Trained purely from scratch with zero RGB loss and zero depth labels, \texttt{dense\_se3\_360jepa} (row~5) separates far outdoor sky and buildings (deep blue in \texttt{Outdoor\_010} and unseen \texttt{Outdoor\_004}) from near streets, archways, and atrium walls.}
+\label{fig:holo360d_depth}
+\end{figure}
+
+Table~\ref{tab:exp6_holo360d} and Figure~\ref{fig:holo360d_depth} establish four real-world findings:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Real-world $\SO$ blindness and $\Delta t = 0$ collapse:} On real indoor/outdoor panoramas, pure $\SO$ \texttt{so3\_360jepa} achieves only $+0.109 \pm 0.056$ held-out probe $R^2$ (vs.\ $+0.402 \pm 0.050$ for \texttt{dense\_se3\_360jepa}, a $+0.293$ gain), while the $\Delta t = 0$ pure-rotation control collapses to direct $R^2 = -0.671$ ($r = -0.058$, $\delta_1 = 10.5\%$).
+  \item \textbf{Pure-latent metric recovery on real video (Part~A):} With zero RGB pixel decoder and zero depth labels, our $1{\times}1$ commuting \texttt{dense\_se3\_360jepa} reaches held-out $r = +0.625 \pm 0.011$ and $\delta_1 = 34.8\% \pm 1.8\%$ (within $4.4$\,pts of clean RGB Photometric SfM's $39.2\%$ and $6.9$\,pts of the supervised LiDAR oracle's $41.7\%$). On clean constant-exposure video, raw RGB warping retains higher held-out direct $R^2$ ($+0.581$ vs.\ $+0.102$) due to sharper disparity calibration on smooth white ceilings.
+  \item \textbf{Controlled auto-exposure baselines and detached $3{\times}3$ local-patch gain (Part~B):} Under per-frame exposure jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$), raw RGB Photometric SfM collapses across every metric (held-out $R^2 = -0.284$, $r = +0.264$, unseen $r = -0.048$). Controlling for standardization honestly reveals that per-frame standardized RGB (\texttt{dense\_photometric\_std}) accounts for the bulk of the rescue from raw collapse ($R^2 = +0.003$, $r = +0.508$, $\delta_1 = 33.7\%$, unseen $r = +0.142$), while standard Monodepth2 SSIM+L1 (\texttt{dense\_photometric\_ssim}) achieves high best-seed accuracy ($+0.626$) but suffers catastrophic collapse on 1/3 seeds (seed~0 held-out $R^2 = -0.710$, $r = -0.162$, $\mathrm{std} = 0.575$). Our $1{\times}1$ commuting tokenizer matches standardized RGB ($r = +0.542$ vs.\ $+0.508$; unseen $r = +0.218$ vs.\ $+0.142$) with $7{\times}$ lower variance than SSIM+L1. Crucially, because the target tokenizer is stop-gradient detached from the warp loss (preventing spatial-shift gauge collapse), expanding it to a compact $3{\times}3$ local-patch \VICReg tokenizer suppresses real JPEG noise and \textbf{outperforms standardized RGB on 5/6 metrics across 3/3 seeds} (held-out $R^2 = +0.051 \pm 0.035$ [all 3 seeds positive, min $+0.008$], $r = +0.580 \pm 0.010$, probe $R^2 = +0.492$, unseen $R^2 = -0.025$ [matching the supervised LiDAR oracle's $-0.020$], and unseen $r = +0.302$) while eliminating SSIM+L1's seed collapse.
+  \item \textbf{Cross-building scaling bound from 6 scratch scenes:} Training a 119k-parameter CNN from scratch on only 6 scenes limits zero-shot generalization to unseen building layouts even for the supervised LiDAR oracle ($R^2 = -0.020$, $r = +0.405$), underscoring the value of scaling Proposition~\ref{prop:dense_se3} to pretrained panoramic ViTs across full multi-building corpora.
+\end{enumerate}
+
+\section{Limitations and Open Questions}
+\label{sec:limitations}
+
+While Experiments~4--6 extend our framework to dense multi-object scenes, noisy/uncalibrated odometry, and real-world \textsc{Holo360D} trajectories, four concrete scope boundaries remain:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Scratch CNN capacity and dataset scale on real panoramas:} Experiment~6 validates Proposition~\ref{prop:dense_se3} on 9 real indoor and outdoor \textsc{Holo360D} scenes at $64{\times}128$ using a scratch 119k-parameter circular U-Net, where cross-building generalization is bounded by seeing only 6 training buildings (even for the supervised LiDAR oracle). Scaling our commuting $\SE$ ray-warping objective to pretrained panoramic Vision Transformers~\cite{zhang2026panojepa} across all 75 \textsc{Holo360D} scenes at higher resolution is the direct next step.
+  \item \textbf{Ego-motion signal requirement:} Experiment~5 shows that neither metrically calibrated scale nor low-drift odometry is required (surviving $26^\circ$/$0.86$\,m drift, per-episode scale ambiguity, and even heading-only translations), but directional ego-motion cues are still supplied during training. Jointly estimating $(\Delta R_k, \Delta t_k)$ purely from unlabeled video (self-supervised pose + dense $\SE$ JEPA) remains open.
+  \item \textbf{Clean constant-exposure sharpness gap:} While our stop-gradient detached $3{\times}3$ latent tokenizer outperforms raw RGB, standardized RGB (5/6 metrics), and SSIM+L1 (stability and correlation) under auto-exposure jitter (Experiment~6B) and our $1{\times}1$ tokenizer matches RGB Photometric SfM globally on synthetic multi-object scenes (Experiment~4), raw RGB warping retains sharper contrast strictly inside tiny $3\text{--}5$\,px spheres (Experiment~4) and on constant-exposure smooth indoor ceilings (Experiment~6A).
+  \item \textbf{Unbiased gauge condition and single-pass sub-batching:} In global triangulation, $\|\E[R_t^\top h]\|_2^2$ assumes $\E[X_{\mathrm{obj}} - x_t] = 0$; under strongly biased trajectories, an additive world-origin offset remains identifiable only up to $\E[X_{\mathrm{obj}} - x_t]$. Additionally, reducing $K_{\mathrm{sub}}$ from $20$ (Experiment~3, 5/5 convergence) to $16$ (Experiment~5) reintroduced occasional mid-escape tails on 2/21 runs, confirming that sufficient per-episode pair density is important for deterministic single-pass saddle escape.
+\end{enumerate}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Pure $\SO$-equivariant $360^\circ$ latent prediction is fundamentally blind to metric depth whenever a model must learn 3D geometry without pretrained depth priors, and standard action-conditioned forward JEPA, \SIGReg, pixel autoencoders, and unstructured MLP inverse dynamics all fail on raw $360^\circ$ panoramas dominated by far-field skyboxes. By formulating $\SE$-equivariant parallax both globally (all-pairs world-frame Cauchy triangulation with exact $\Otwo_W \times \mathbb{Z}_2$ equirectangular symmetry and an unbiased world-origin gauge anchor) and densely (per-ray $\SE$ spherical ray warping of per-frame standardized stop-gradient local latent tokens), compact spherical ConvNets learn near-oracle 3D position, dense multi-object metric depth fields, and zero-shot 5-step $\SE$ physics rollouts from raw $360^\circ$ RGB pixels with zero depth labels and zero RGB pixel decoder---rejecting skyboxes, drifting clouds, and occluding distractors, surviving $26^\circ$/$0.86$\,m integrated odometry drift and uncalibrated scales, and outperforming $\SO$ $360^\circ$-JEPA, raw RGB Photometric SfM, standardized RGB warping (5/6 metrics), and Monodepth2 SSIM+L1 (3/3-seed stability) under auto-exposure jitter on real-world \textsc{Holo360D} indoor and outdoor panoramas.
+
+\section*{Acknowledgments}
+Experiments and manuscript preparation were conducted with AI-assisted coding and verification workflows; all theoretical proofs, experimental designs, held-out evaluations, and final claims were audited and verified by the human author.
+
+{\footnotesize
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+
+\bibitem{zhang2026panojepa}
+Y.~Zhang, S.~Lian, B.~Yu, H.~Liu, et al.,
+\emph{$360^\circ$-JEPA: Latent Prediction Is All You Need},
+arXiv:2612.22573 (December 2026).
+
+\bibitem{ou2026holo360d}
+J.~Ou, Z.~Cao, Y.~Ren, Z.~Li, J.~Zhu, T.~Hua, S.~Zhang, H.~Xiong, and W.~Zhao,
+\emph{Holo360D: A Large-Scale Real-World Dataset with Continuous Trajectories for Advancing Panoramic 3D Reconstruction and Beyond},
+ECCV / arXiv:2604.22482 (2026).
+
+\bibitem{marchesi2026lejepa}
+M.~Marchesi,
+\emph{When Does LeJEPA Lose Fast Variables? Temporal Alignment in Multi-Timescale and Non-Gaussian Worlds},
+Zenodo / GitHub preprint, \url{https://github.com/marcomarchesi/jepa-identifiability} (December 2026).
+
+\bibitem{lecun2022path}
+Y.~LeCun,
+\emph{A Path Towards Autonomous Machine Intelligence},
+OpenReview (2022).
+
+\bibitem{bardes2024vjepa}
+A.~Bardes, Q.~Garrido, J.~Ponce, X.~Chen, M.~Rabbat, Y.~LeCun, M.~Assran, and N.~Ballas,
+\emph{Revisiting Feature Prediction for Learning Visual Representations from Video},
+arXiv:2404.08471 (2024).
+
+\bibitem{klindt2026lejepa}
+D.~A.~Klindt, Y.~LeCun, and R.~Balestriero,
+\emph{Provable Representation Learning with LeJEPA},
+arXiv:2605.26379 (2026).
+
+\bibitem{wang2026ap}
+C.~Wang and X.~Gao,
+\emph{Resolving Rotational Ambiguity in JEPA World Models with Anisotropic Predictors},
+arXiv:2612.24874 (December 2026).
+
+\bibitem{chen2026impossibility}
+T.~Chen,
+\emph{Why JEPA and LeJEPA Can Fail at Every Global Optimum: A Mathematical Impossibility Result for Predictive Representation Learning},
+arXiv:2612.26987 (December 2026).
+
+\bibitem{li2026cali}
+J.~Li and Z.~Song,
+\emph{Invariance Is Not Enough: Action-Grounding for Distractor-Robust Planning with JEPA World Models},
+arXiv:2612.07779 (December 2026).
+
+\bibitem{sun2026intact}
+J.~Sun, H.~Zhao, and G.~Zhang,
+\emph{INTACT: Isomorphic Intent-to-Action Learning for Search-Free World Models},
+arXiv:2607.26056 (2026).
+
+\bibitem{bardes2022vicreg}
+A.~Bardes, J.~Ponce, and Y.~LeCun,
+\emph{VICReg: Variance-Invariance-Covariance Regularization for Self-Supervised Learning},
+ICLR (2022).
+
+\bibitem{zhou2019continuity}
+Y.~Zhou, C.~Barnes, J.~Lu, J.~Yang, and H.~Li,
+\emph{On the Continuity of Rotation Representations in Neural Networks},
+CVPR (2019).
+
+\bibitem{cohen2018spherical}
+T.~S.~Cohen, M.~Geiger, J.~K\"ohler, and M.~Welling,
+\emph{Spherical CNNs},
+ICLR (2018).
+
+\bibitem{zhou2017sfmlearner}
+T.~Zhou, M.~Brown, N.~Snavely, and D.~G.~Lowe,
+\emph{Unsupervised Learning of Depth and Ego-Motion from Video},
+CVPR (2017).
+
+\bibitem{godard2019monodepth2}
+C.~Godard, O.~Mac~Aodha, M.~Firman, and G.~J.~Brostow,
+\emph{Digging Into Self-Supervised Monocular Depth Estimation},
+ICCV (2019).
+
+\bibitem{wiskott2002sfa}
+L.~Wiskott and T.~J.~Sejnowski,
+\emph{Slow Feature Analysis: Unsupervised Learning of Invariances},
+Neural Computation \textbf{14}(4), 715--770 (2002).
+
+\bibitem{molgedey1994tica}
+L.~Molgedey and H.~G.~Schuster,
+\emph{Separation of a Mixture of Independent Signals Using Time Delayed Correlations},
+Physical Review Letters \textbf{72}(23), 3634--3637 (1994).
+
+\bibitem{mardt2018vampnets}
+A.~Mardt, L.~Pasquali, H.~Wu, and F.~No\'e,
+\emph{VAMPnets for Deep Learning of Molecular Kinetics},
+Nature Communications \textbf{9}, 5 (2018).
+
+\bibitem{koopman1931}
+B.~O.~Koopman,
+\emph{Hamiltonian Systems and Transformation in Hilbert Space},
+PNAS \textbf{17}(5), 315--318 (1931).
+
+\bibitem{takeishi2017koopman}
+N.~Takeishi, Y.~Kawahara, and T.~Yairi,
+\emph{Learning Koopman Invariant Subspaces for Dynamic Mode Decomposition},
+NeurIPS (2017).
+
+\end{thebibliography}
+}
+
+\end{document}

@@ -1,0 +1,19 @@
+{
+  "generation_sec": 5.15,
+  "resolution": [
+    3,
+    32,
+    64
+  ],
+  "semantic_pixel_fracs": {
+    "sky": 0.4959,
+    "floor": 0.4434,
+    "static_4_objs": 0.048,
+    "dyn_distractor": 0.0127
+  },
+  "kappa_mean_std_max": [
+    0.188,
+    0.2932,
+    4.0
+  ]
+}
