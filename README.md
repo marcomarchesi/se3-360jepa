@@ -1,5 +1,6 @@
 # Breaking the SO(3) Depth Blindness of 360°-JEPA
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25417231.svg)](https://doi.org/10.5281/zenodo.25417231)
 [![Project Page](https://img.shields.io/badge/Project%20Page-Interactive-0f766e.svg)](https://marcomarchesi.github.io/se3-360jepa/)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(18%20pages)-b31b1b.svg)](paper_se3_360jepa/se3_360jepa.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -93,10 +94,12 @@ python3 paper_se3_360jepa/run_holo360d_experiment.py --seeds 0 1 2 --steps 420 -
 
 ```bibtex
 @misc{marchesi2026se3360jepa,
-  title  = {Breaking the SO(3) Depth Blindness of 360°-JEPA: Exact SE(3)-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion},
-  author = {Marchesi, Marco},
-  year   = {2026},
-  month  = {December},
-  url    = {https://github.com/marcomarchesi/se3-360jepa}
+  title     = {Breaking the SO(3) Depth Blindness of 360°-JEPA: Exact SE(3)-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion},
+  author    = {Marchesi, Marco},
+  year      = {2026},
+  month     = {December},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25417231},
+  url       = {https://doi.org/10.5281/zenodo.25417231}
 }
 ```
