@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Breaking the SO(3) Depth Blindness of 360°-JEPA</title>
+  <meta name="description" content="Pure SO(3) rotational 360°-JEPA is mathematically blind to metric 3D depth. SE(3)-Equivariant Parallax JEPA fixes it with zero depth labels and zero pixel decoder—validated across 6 benchmarks including real-world Holo360D LiDAR video." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-alt: #f8f9fb;
+      --text: #1c1e21;
+      --muted: #525866;
+      --border: #e4e7ec;
+      --link: #2563eb;
+      --btn-bg: #26292e;
+      --btn-hover: #111315;
+      --teal: #0d9488;
+      --teal-dark: #0f766e;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --amber: #d97706;
+      --green: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.65;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 0.88em;
+      background: #f1f5f9;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+
+    .section { padding: 52px 20px; }
+    .section-alt {
+      background: var(--bg-alt);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    .container-narrow { max-width: 780px; margin: 0 auto; }
+
+    /* Academic Hero */
+    .hero {
+      padding: 54px 20px 30px;
+      text-align: center;
+    }
+    .publication-title {
+      font-size: clamp(1.9rem, 4.1vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin: 0 auto 10px;
+      max-width: 840px;
+      color: #111827;
+    }
+    .publication-subtitle {
+      font-size: clamp(1.02rem, 2vw, 1.18rem);
+      font-weight: 500;
+      color: var(--teal-dark);
+      margin: 0 auto 14px;
+      max-width: 760px;
+    }
+    .tldr-lead {
+      font-size: clamp(1.0rem, 1.9vw, 1.13rem);
+      font-weight: 400;
+      color: #374151;
+      margin: 0 auto 20px;
+      max-width: 760px;
+      line-height: 1.6;
+    }
+    .tldr-lead strong { color: #111827; font-weight: 600; }
+    .publication-authors {
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+    .publication-authors a { color: var(--link); font-weight: 500; }
+    .publication-venue {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+    .publication-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--btn-bg);
+      color: #ffffff !important;
+      text-decoration: none !important;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .link-btn:hover { background: var(--btn-hover); transform: translateY(-1px); }
+    .link-btn.primary { background: var(--teal-dark); }
+    .link-btn.primary:hover { background: #115e59; }
+    .link-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin: 26px auto 0;
+      max-width: 920px;
+      text-align: left;
+    }
+    .kpi-card {
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .kpi-val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--teal-dark);
+      line-height: 1.15;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    h2 {
+      font-size: clamp(1.45rem, 3vw, 1.8rem);
+      font-weight: 700;
+      text-align: center;
+      margin: 0 0 10px;
+      color: #111827;
+      letter-spacing: -0.02em;
+    }
+    .section-lead {
+      text-align: center;
+      color: var(--muted);
+      max-width: 740px;
+      margin: 0 auto 28px;
+      font-size: 0.98rem;
+    }
+
+    /* Interactive Demo Card */
+    .demo-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .seg-group {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .seg-btn.active-so3 {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .seg-btn.active-se3 {
+      background: #ccfbf1;
+      color: #115e59;
+    }
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: #334155;
+      font-weight: 500;
+    }
+    .slider-wrap input[type="range"] {
+      width: 130px;
+      accent-color: var(--teal-dark);
+    }
+    .demo-canvas-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 740px) {
+      .demo-canvas-wrap { grid-template-columns: 1fr; }
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+    }
+    .demo-status {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-so3 {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #7f1d1d;
+    }
+    .status-se3 {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      color: #134e4a;
+    }
+
+    /* Two-column Cards */
+    .cards-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+      color: #111827;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .badge-teal { background: #ccfbf1; color: #115e59; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+
+    /* Figures */
+    .fig-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 22px 0;
+    }
+    .fig-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+      display: block;
+    }
+    .fig-caption {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.55;
+    }
+    .fig-caption strong { color: #111827; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 20px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+      min-width: 680px;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: center;
+      border-bottom: 1px solid #eef2f6;
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #334155;
+      font-size: 0.82rem;
+    }
+    td:first-child, th:first-child { text-align: left; }
+    tr.group-row td {
+      background: #f1f5f9;
+      font-weight: 600;
+      font-style: italic;
+      color: #334155;
+      text-align: left;
+      font-size: 0.83rem;
+    }
+    tr.highlight td {
+      background: #f0fdfa;
+      font-weight: 600;
+      color: #0f766e;
+    }
+    tr:last-child td { border-bottom: none; }
+    .table-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: -10px;
+      margin-bottom: 20px;
+    }
+
+    /* Cliff Interactive Chart */
+    .cliff-bar-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .k-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      padding: 6px 13px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      cursor: pointer;
+      color: #334155;
+      transition: all 0.15s;
+    }
+    .k-btn.active {
+      background: var(--teal-dark);
+      color: #ffffff;
+      border-color: var(--teal-dark);
+    }
+
+    /* Code / BibTeX */
+    .code-box {
+      position: relative;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 18px 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.83rem;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #334155; }
+
+    footer {
+      text-align: center;
+      padding: 34px 20px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="container">
+      <h1 class="publication-title">Breaking the $\mathrm{SO}(3)$ Depth Blindness of $360^\circ$-JEPA</h1>
+      <p class="publication-subtitle">Exact $\mathrm{SE}(3)$-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion</p>
+      <p class="tldr-lead">
+        Pure camera rotation ($\mathrm{SO}(3)$) moves a nearby obstacle and a distant skybox identically across a $360^\circ$ panorama—leaving rotational JEPAs <strong>mathematically blind to metric depth</strong>. Upgrading latent prediction to full rigid motion ($\mathrm{SE}(3)$ parallax) breaks the shortcut with <strong>zero depth labels and zero pixel decoder</strong>, verified from synthetic worlds to real <strong>Holo360D</strong> LiDAR video.
+      </p>
+      <div class="publication-authors">
+        <a href="https://orcid.org/0000-0002-1273-5093" target="_blank" rel="noopener">Marco Marchesi</a>
+      </div>
+      <div class="publication-venue">Independent Researcher &middot; December 2026 &middot; Preprint (18 pages, 6 benchmarks, &gt;270 evaluated encoders)</div>
+
+      <div class="publication-links">
+        <a class="link-btn primary" href="assets/se3_360jepa.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L19.5 9H15z"/></svg>
+          Paper (PDF)
+        </a>
+        <a class="link-btn" href="https://github.com/marcomarchesi/se3-360jepa" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.02c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.08 11.08 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.26 5.67.42.36.79 1.07.79 2.15v3.19c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          Code &amp; JSONs
+        </a>
+        <a class="link-btn" href="#bibtex">
+          <svg viewBox="0 0 24 24"><path d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg>
+          BibTeX
+        </a>
+        <a class="link-btn" href="https://marcomarchesi.github.io/jepa-identifiability/" target="_blank" rel="noopener">
+          Paper 1: LeJEPA
+        </a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-val">+0.994 $R^2$</div>
+          <div class="kpi-label">Dense synthetic probe gain over pure $\mathrm{SO}(3)$ $360^\circ$-JEPA (<code>-0.222 &rarr; +0.771</code>; direct <code>+0.820</code>)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">+0.293 $R^2$</div>
+          <div class="kpi-label">Real-world <strong>Holo360D</strong> probe gain over $\mathrm{SO}(3)$ $360^\circ$-JEPA; beats std-RGB on <strong>5/6 metrics</strong> under exposure jitter</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">26&deg; / 0.86 m</div>
+          <div class="kpi-label">Integrated 32-step odometry drift survived (<code>pos +0.984</code>, <code>depth +0.912</code>) plus unknown scale invariance</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">1.0 px Cliff</div>
+          <div class="kpi-label">Sharp angular parallax phase transition: <code>0.79 px</code> fails (<code>+0.021</code>), <code>1.37 px</code> jumps to <code>+0.697</code></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- INTERACTIVE DEMO 1: SO(3) VS SE(3) PARALLAX -->
+  <section class="section section-alt" id="demo">
+    <div class="container">
+      <h2>See the Blind Spot in 10 Seconds</h2>
+      <p class="section-lead">
+        Toggle between <strong>Pure Rotation ($\mathrm{SO}(3)$)</strong> and <strong>Rotation + Translation ($\mathrm{SE}(3)$)</strong>, and drag the landmark distance slider. Watch how the $360^\circ$ camera panorama behaves on the right.
+      </p>
+
+      <div class="demo-box">
+        <div class="demo-controls">
+          <div class="seg-group">
+            <button id="btn-so3" class="seg-btn active-so3" onclick="setMode('so3')">Pure Rotation: SO(3) (360&deg;-JEPA)</button>
+            <button id="btn-se3" class="seg-btn" onclick="setMode('se3')">Full Motion: SE(3) Parallax (Ours)</button>
+          </div>
+          <div class="slider-wrap">
+            <label for="dist-slider">Landmark Depth $r$:</label>
+            <input id="dist-slider" type="range" min="1.6" max="6.5" step="0.1" value="2.2" oninput="updateDist(this.value)" />
+            <span id="dist-readout" style="font-family:'JetBrains Mono',monospace;min-width:44px;">2.2 m</span>
+          </div>
+          <button id="btn-play" class="k-btn" onclick="togglePlay()">Pause</button>
+        </div>
+
+        <div class="demo-canvas-wrap">
+          <canvas id="canvas-world" width="420" height="290"></canvas>
+          <canvas id="canvas-pano" width="520" height="290"></canvas>
+        </div>
+
+        <div id="demo-status" class="demo-status status-so3">
+          <span id="status-text"><strong>SO(3) Blindness:</strong> Rotating the camera sweeps the near landmark and distant stars at the <em>exact same angular speed</em>. Drag the depth slider—zero parallax signal changes!</span>
+          <span id="status-metric" style="font-family:'JetBrains Mono',monospace;font-weight:700;">Parallax: 0.00&deg; | Depth info: 0</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TWO MECHANISMS -->
+  <section class="section" id="method">
+    <div class="container">
+      <h2>How $\mathrm{SE}(3)$-Parallax $360^\circ$-JEPA Works</h2>
+      <p class="section-lead">
+        Instead of aligning features only across rotations (where far-field skyboxes achieve exact zero loss), we enforce the exact rigid-body parallax law in latent space—both globally and per-ray.
+      </p>
+
+      <div class="cards-2">
+        <div class="card">
+          <span class="badge badge-teal">Global 3D Latent World Model (Thm. 2 &amp; Prop. 4)</span>
+          <h3>All-Pairs World-Frame Cauchy Triangulation</h3>
+          <p style="font-size:0.93rem;color:#374151;margin:0 0 12px;">
+            Map each $360^\circ$ frame $I_t$ to $h_\theta(I_t) \in \mathbb{R}^3$ and lift to world coordinates $w_t = R_t^\top h_\theta(I_t) + x_t$:
+          </p>
+          <div style="overflow-x:auto;padding:4px 0;">
+            $$\mathcal{L}_{\text{triang}} = \frac{1}{K^2}\sum_{s,t}\frac{\sigma^2}{2}\log\!\left(1 + \frac{\|w_s - w_t\|_2^2}{\sigma^2}\right) + \lambda_c\|\mathbb{E}[R_t^\top h_\theta]\|_2^2$$
+          </div>
+          <ul style="font-size:0.9rem;color:#475569;padding-left:18px;margin:8px 0 0;">
+            <li><strong>Annihilates skybox nullspace:</strong> Far-field rays incur full displacement error $\|x_s - x_t\|_2^2 &gt; 0$.</li>
+            <li><strong>No anti-collapse penalty needed (Cor. 3):</strong> Variance floors actually <em>backfire</em> by inflating skybox nullspace energy.</li>
+            <li><strong>Occlusion &amp; drift robust:</strong> Redescending Cauchy weights ignore occluded frames and drifted long horizons.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="badge badge-blue">Dense Multi-Object Depth (Prop. 5)</span>
+          <h3>Dense Per-Ray $\mathrm{SE}(3)$ Spherical Ray Warping</h3>
+          <p style="font-size:0.93rem;color:#374151;margin:0 0 12px;">
+            Generalize $360^\circ$-JEPA's rotational ray flow $u_{ij} = \Delta R_k d_{ij}$ with predicted inverse depth $\hat{\kappa}_{ij} = 1/\hat{r}_{ij}$:
+          </p>
+          <div style="overflow-x:auto;padding:4px 0;">
+            $$u_{ij}(\hat{\kappa}) = \frac{\Delta R_k(d_{ij} - \hat{\kappa}_{ij}\Delta t_k)}{\|\Delta R_k(d_{ij} - \hat{\kappa}_{ij}\Delta t_k)\|_2}$$
+          </div>
+          <ul style="font-size:0.9rem;color:#475569;padding-left:18px;margin:8px 0 0;">
+            <li><strong>Strict generalization:</strong> Setting $\hat{\kappa} \equiv 0$ or $\Delta t_k = 0$ recovers original $\mathrm{SO}(3)$ $360^\circ$-JEPA identically.</li>
+            <li><strong>Stop-gradient standardized local tokens:</strong> Zero pixel decoder, eliminates spatial-shift gauge &amp; mean-shift collapse.</li>
+            <li><strong>Auto-exposure robust:</strong> Per-frame standardization + detached $3\times 3$ VICReg tokens beat std-RGB on 5/6 real metrics.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REAL-WORLD HOLO360D (EXP 6) -->
+  <section class="section section-alt" id="holo360d">
+    <div class="container">
+      <h2>Real-World Validation: Holo360D Indoor + Outdoor LiDAR Video</h2>
+      <p class="section-lead">
+        Experiment 6 trains matched 119,733-param circular U-Nets strictly from scratch on 6 official <strong>Holo360D</strong> scenes (4 indoor + 2 outdoor, $64\times 128$, zero depth labels) and evaluates against real LiDAR depth on held-out future viewpoints and 3 completely unseen buildings.
+      </p>
+
+      <div class="fig-card">
+        <img src="assets/fig7_holo360d_real_depth.png" alt="Real-world Holo360D 360-degree inverse-depth recovery comparison" />
+        <div class="fig-caption">
+          <strong>Figure 7 (Experiment 6, seed 0):</strong> Pure $\mathrm{SO}(3)$ <code>so3_360jepa</code> (row 3) collapses toward flat high disparity across both rooms and distant outdoor sky. With zero depth labels and zero RGB decoder, our <code>dense_se3_360jepa</code> (row 5) cleanly separates distant sky/buildings (deep blue) from near streets, archways, and atrium walls.
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method (3 seeds, matched 119k U-Net, 420 steps)</th>
+              <th>Held-out Dir $R^2$</th>
+              <th>Held-out $r$</th>
+              <th>Held-out $\delta_1$</th>
+              <th>Held-out Probe $R^2$</th>
+              <th>Unseen Dir $R^2$</th>
+              <th>Unseen $r$</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group-row"><td colspan="7">Part A: Standard Real-World Holo360D (Clean Video)</td></tr>
+            <tr>
+              <td><em>Supervised LiDAR Oracle (real GT $d^*$ labels)</em></td>
+              <td>+0.640 &plusmn; 0.022</td>
+              <td>+0.826 &plusmn; 0.009</td>
+              <td>41.7% &plusmn; 1.3%</td>
+              <td>+0.658 &plusmn; 0.029</td>
+              <td>-0.020 &plusmn; 0.225</td>
+              <td>+0.405 &plusmn; 0.164</td>
+            </tr>
+            <tr>
+              <td><code>so3_360jepa</code> ($\kappa \equiv 0$, pure $\mathrm{SO}(3)$)</td>
+              <td>&mdash;</td><td>&mdash;</td><td>&mdash;</td>
+              <td>+0.109 &plusmn; 0.056</td>
+              <td>&mdash;</td><td>&mdash;</td>
+            </tr>
+            <tr>
+              <td><code>pure_rotation</code> ($\Delta t = 0$ control)</td>
+              <td>-0.671 &plusmn; 0.037</td>
+              <td>-0.058 &plusmn; 0.071</td>
+              <td>10.5% &plusmn; 1.1%</td>
+              <td>+0.139 &plusmn; 0.068</td>
+              <td>-0.434 &plusmn; 0.035</td>
+              <td>-0.041 &plusmn; 0.011</td>
+            </tr>
+            <tr>
+              <td><code>dense_photometric_sfm</code> (RGB pixel warp)</td>
+              <td>+0.581 &plusmn; 0.006</td>
+              <td>+0.777 &plusmn; 0.009</td>
+              <td>39.2% &plusmn; 1.9%</td>
+              <td>+0.561 &plusmn; 0.024</td>
+              <td>-0.045 &plusmn; 0.049</td>
+              <td>+0.314 &plusmn; 0.066</td>
+            </tr>
+            <tr class="highlight">
+              <td><code>dense_se3_360jepa</code> (ours, $1\times 1$ latent)</td>
+              <td>+0.102 &plusmn; 0.051</td>
+              <td>+0.625 &plusmn; 0.011</td>
+              <td>34.8% &plusmn; 1.8%</td>
+              <td>+0.402 &plusmn; 0.050</td>
+              <td>-0.197 &plusmn; 0.122</td>
+              <td>+0.121 &plusmn; 0.108</td>
+            </tr>
+
+            <tr class="group-row"><td colspan="7">Part B: Per-Frame Camera Auto-Exposure Jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$) &mdash; Controlled Fair Baselines</td></tr>
+            <tr>
+              <td><code>dense_photometric_sfm</code> (raw RGB)</td>
+              <td>-0.284 &plusmn; 0.184</td>
+              <td>+0.264 &plusmn; 0.199</td>
+              <td>27.4% &plusmn; 1.4%</td>
+              <td>+0.234 &plusmn; 0.054</td>
+              <td>-0.312 &plusmn; 0.053</td>
+              <td>-0.048 &plusmn; 0.078</td>
+            </tr>
+            <tr>
+              <td><code>dense_photometric_std</code> (per-frame std RGB)</td>
+              <td>+0.003 &plusmn; 0.070</td>
+              <td>+0.508 &plusmn; 0.049</td>
+              <td>33.7% &plusmn; 0.4%</td>
+              <td>+0.456 &plusmn; 0.077</td>
+              <td>-0.135 &plusmn; 0.054</td>
+              <td>+0.142 &plusmn; 0.085</td>
+            </tr>
+            <tr>
+              <td><code>dense_photometric_ssim</code> (Monodepth2 SSIM+L1)<sup>&dagger;</sup></td>
+              <td>+0.088 &plusmn; 0.575</td>
+              <td>+0.446 &plusmn; 0.432</td>
+              <td>34.9% &plusmn; 5.0%</td>
+              <td>+0.427 &plusmn; 0.122</td>
+              <td>-0.085 &plusmn; 0.235</td>
+              <td>+0.242 &plusmn; 0.167</td>
+            </tr>
+            <tr>
+              <td><code>dense_se3_360jepa</code> (ours, $1\times 1$ commuting)</td>
+              <td>-0.009 &plusmn; 0.079</td>
+              <td>+0.542 &plusmn; 0.019</td>
+              <td>30.5% &plusmn; 4.2%</td>
+              <td>+0.354 &plusmn; 0.012</td>
+              <td>-0.106 &plusmn; 0.055</td>
+              <td>+0.218 &plusmn; 0.006</td>
+            </tr>
+            <tr class="highlight">
+              <td><code>dense_se3_360jepa</code> (ours, $3\times 3$ detached)</td>
+              <td>+0.051 &plusmn; 0.035</td>
+              <td>+0.580 &plusmn; 0.010</td>
+              <td>33.1% &plusmn; 1.1%</td>
+              <td>+0.492 &plusmn; 0.102</td>
+              <td>-0.025 &plusmn; 0.064</td>
+              <td>+0.302 &plusmn; 0.127</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        <sup>&dagger;</sup>Monodepth2 <code>SSIM+L1</code> collapses catastrophically on seed 0 (held-out $R^2 = -0.710$, $r = -0.162$, unseen $R^2 = -0.415$). Our detached $3\times 3$ latent tokenizer achieves 3/3 positive held-out $R^2$ (min <code>+0.008</code>) and outperforms per-frame standardized RGB on <strong>5/6 metrics</strong> while matching the supervised LiDAR oracle's unseen-building $R^2$ (<code>-0.025</code> vs <code>-0.020</code>).
+      </p>
+    </div>
+  </section>
+
+  <!-- SYNTHETIC DENSE + PARALLAX CLIFF -->
+  <section class="section" id="benchmarks">
+    <div class="container">
+      <h2>Synthetic Multi-Object Depth, Occlusion &amp; The 1.0-Pixel Cliff</h2>
+      <p class="section-lead">
+        Controlled ray-traced benchmarks isolate exact failure boundaries: the 1.0-pixel quantization cliff (Exp 2), moving-occluder rejection (Exp 3), dense multi-object disparity (Exp 4), and 26&deg; / 0.86 m odometry drift (Exp 5).
+      </p>
+
+      <!-- Interactive 1-pixel cliff -->
+      <div class="demo-box" style="margin-bottom:24px;">
+        <h3 style="margin:0 0 6px;font-size:1.05rem;text-align:center;">Interactive: The 1.0-Pixel Angular Parallax Phase Transition (Exp 2, Untouched Test)</h3>
+        <p style="margin:0 0 14px;font-size:0.88rem;color:var(--muted);text-align:center;">Click a frame horizon $k$ to inspect exact held-out test metrics across the 1.0-pixel floor.</p>
+        <div class="cliff-bar-row" id="cliff-btns"></div>
+        <svg id="cliff-svg" viewBox="0 0 760 230" style="width:100%;max-height:230px;display:block;"></svg>
+        <div id="cliff-readout" style="text-align:center;font-size:0.9rem;color:#334155;margin-top:8px;font-family:'JetBrains Mono',monospace;"></div>
+      </div>
+
+      <div class="fig-card">
+        <img src="assets/fig5_dense_depth_maps.png" alt="Dense multi-object synthetic 360-degree inverse-depth recovery" />
+        <div class="fig-caption">
+          <strong>Figure 5 (Experiment 4, 3 seeds, $32\times 64$):</strong> Textured static floor + 4 static 3D spheres + moving foreground distractor + far skybox. Pure $\mathrm{SO}(3)$ <code>so3_360jepa</code> (row 3) hallucinates depth on the distant sky sun (<code>probe R^2 = -0.222</code>), while our <code>dense_se3_360jepa</code> (row 5) reaches <code>direct R^2 = +0.820</code>, <code>r = +0.914</code>, and a cleaner zero-disparity sky than RGB Photometric SfM (<code>0.048</code> vs <code>0.066</code>).
+        </div>
+      </div>
+
+      <div class="cards-2">
+        <div class="card">
+          <span class="badge badge-teal">Experiment 3 &middot; 5 Seeds, Equal Budget</span>
+          <h3>Occluded Dynamic-Distractor Panoramas</h3>
+          <p style="font-size:0.9rem;color:#475569;margin:0;">
+            With an independently moving occluder sphere + 97.4% skybox/clouds, all-pairs Cauchy triangulation with 192-fold $\mathrm{O}(2)_{48}\times\mathbb{Z}_2$ symmetry hits <strong>5/5 single-pass convergence</strong>: 3D position <code>+0.992</code>, metric depth <code>+0.886</code>, zero-shot 5-step $\mathrm{SE}(3)$ rollout <code>+0.877</code>, and zero distractor leakage (<code>-0.037</code>), while $\mathrm{SO}(3)$ JEPA scores <code>-0.074</code>.
+          </p>
+        </div>
+        <div class="card">
+          <span class="badge badge-amber">Experiment 5 &middot; 21 Runs (7 Regimes &times; 3 Seeds)</span>
+          <h3>Noisy Odometry Drift &amp; Unknown Scale</h3>
+          <p style="font-size:0.9rem;color:#475569;margin:0;">
+            Survives up to <strong>26.0&deg; rotation / 0.86 m position drift</strong> over 32 steps (<code>pos +0.984</code>, <code>depth +0.912</code> across 3/3 seeds). Confirms Theorem 2 Part 2 under <code>0.40x</code> unknown global scale (<code>&alpha;&#770; = 0.390</code>, direct <code>+0.994</code>), per-episode random scales $U[0.5, 1.5]$ (<code>+0.991 / +0.888</code>), and heading-only translation (2/3 seeds: <code>+0.980 / +0.824</code>).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HONEST LIMITATIONS -->
+  <section class="section section-alt" id="limitations">
+    <div class="container-narrow">
+      <h2>Honest Scope &amp; Next Steps</h2>
+      <ul style="color:#374151;font-size:0.95rem;padding-left:20px;">
+        <li><strong>Moving trajectories required:</strong> Purely static $360^\circ$ photos ($\Delta t = 0$) carry no parallax; our method reduces cleanly to $\mathrm{SO}(3)$ $360^\circ$-JEPA when $\Delta t = 0$.</li>
+        <li><strong>Scratch CNN capacity on real video:</strong> Experiment 6 trains compact 119k-param CNNs from scratch on 6 <code>Holo360D</code> scenes—which bounds unseen-building metric $R^2$ even for the supervised LiDAR oracle (<code>-0.020</code>). Scaling to pretrained panoramic ViTs on all 75 <code>Holo360D</code> scenes on GPU is our immediate next step.</li>
+        <li><strong>Clean constant-exposure sharpness:</strong> While our detached $3\times 3$ latent tokenizer beats raw RGB, standardized RGB (5/6 metrics), and SSIM+L1 (stability) under auto-exposure jitter, raw RGB warping retains sharper contrast on constant-exposure smooth ceilings (Exp 6A) and tiny 3&ndash;5 px spheres (Exp 4).</li>
+        <li><strong>Directional ego-motion input:</strong> Experiment 5 removes the need for clean or calibrated poses, but jointly learning $(\Delta R_k, \Delta t_k)$ from unlabeled video remains open.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- REPRODUCE & BIBTEX -->
+  <section class="section" id="bibtex">
+    <div class="container-narrow">
+      <h2>Reproduce &amp; Cite</h2>
+      <p class="section-lead">
+        All tables (Tables 3&ndash;6) are auto-generated directly from committed multi-seed JSONs via a single command.
+      </p>
+      <div class="code-box" style="margin-bottom:20px;">
+        <button class="copy-btn" onclick="copyText('cmd-repro', this)">Copy</button>
+<pre id="cmd-repro" style="margin:0;">git clone https://github.com/marcomarchesi/se3-360jepa.git
+cd se3-360jepa
+bash paper_se3_360jepa/reproduce_tables.sh</pre>
+      </div>
+
+      <div class="code-box">
+        <button class="copy-btn" onclick="copyText('bib-code', this)">Copy BibTeX</button>
+<pre id="bib-code" style="margin:0;">@misc{marchesi2026se3360jepa,
+  title  = {Breaking the SO(3) Depth Blindness of 360°-JEPA: Exact SE(3)-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion},
+  author = {Marchesi, Marco},
+  year   = {2026},
+  month  = {December},
+  url    = {https://github.com/marcomarchesi/se3-360jepa}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <strong>Breaking the $\mathrm{SO}(3)$ Depth Blindness of $360^\circ$-JEPA</strong> &middot;
+      <a href="https://github.com/marcomarchesi/se3-360jepa">GitHub</a> &middot;
+      <a href="assets/se3_360jepa.pdf">PDF</a> &middot;
+      MIT License &copy; 2026 Marco Marchesi
+    </div>
+  </footer>
+
+  <script>
+    // --- Interactive Demo 1: SO(3) vs SE(3) Parallax ---
+    let mode = 'so3';
+    let playing = true;
+    let objDist = 2.2;
+    let t = 0;
+
+    const stars = [
+      { ang: 0.25, y: 0.22, r: 2.2, col: '#fde68a' },
+      { ang: 1.05, y: 0.30, r: 1.8, col: '#bfdbfe' },
+      { ang: 1.85, y: 0.18, r: 2.6, col: '#fef08a' },
+      { ang: 2.65, y: 0.36, r: 1.7, col: '#e2e8f0' },
+      { ang: 3.45, y: 0.25, r: 2.2, col: '#bae6fd' },
+      { ang: 4.30, y: 0.34, r: 1.9, col: '#fde68a' },
+      { ang: 5.15, y: 0.20, r: 2.4, col: '#e2e8f0' },
+      { ang: 5.85, y: 0.32, r: 1.7, col: '#bfdbfe' },
+    ];
+
+    const cWorld = document.getElementById('canvas-world');
+    const ctxW = cWorld.getContext('2d');
+    const cPano = document.getElementById('canvas-pano');
+    const ctxP = cPano.getContext('2d');
+
+    function setMode(m) {
+      mode = m;
+      document.getElementById('btn-so3').className = 'seg-btn' + (m === 'so3' ? ' active-so3' : '');
+      document.getElementById('btn-se3').className = 'seg-btn' + (m === 'se3' ? ' active-se3' : '');
+      const st = document.getElementById('demo-status');
+      st.className = 'demo-status ' + (m === 'so3' ? 'status-so3' : 'status-se3');
+    }
+    function updateDist(v) {
+      objDist = parseFloat(v);
+      document.getElementById('dist-readout').textContent = objDist.toFixed(1) + ' m';
+    }
+    function togglePlay() {
+      playing = !playing;
+      document.getElementById('btn-play').textContent = playing ? 'Pause' : 'Play';
+    }
+    function wrapPi(a) {
+      while (a > Math.PI) a -= 2 * Math.PI;
+      while (a < -Math.PI) a += 2 * Math.PI;
+      return a;
+    }
+
+    function drawFrame() {
+      if (playing) t += 0.022;
+      const camYaw = 0.55 * Math.sin(t * 0.9);
+      const camX = mode === 'se3' ? 0.95 * Math.sin(t * 0.9) : 0.0;
+      const camY = mode === 'se3' ? 0.35 * Math.cos(t * 0.9) : 0.0;
+      const objX = 0.0;
+      const objY = -objDist;
+
+      // Top-down world canvas
+      const wW = cWorld.width, wH = cWorld.height;
+      ctxW.clearRect(0, 0, wW, wH);
+      ctxW.fillStyle = '#0f172a';
+      ctxW.fillRect(0, 0, wW, wH);
+
+      const cx = wW * 0.5, cy = wH * 0.68, scale = 32;
+      // Distant skybox ring
+      ctxW.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctxW.setLineDash([4, 4]);
+      ctxW.beginPath();
+      ctxW.arc(cx, cy, 128, 0, Math.PI * 2);
+      ctxW.stroke();
+      ctxW.setLineDash([]);
+
+      // Draw far stars on ring
+      stars.forEach(s => {
+        const sx = cx + Math.cos(s.ang - Math.PI / 2) * 128;
+        const sy = cy + Math.sin(s.ang - Math.PI / 2) * 128;
+        ctxW.fillStyle = s.col;
+        ctxW.beginPath();
+        ctxW.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctxW.fill();
+      });
+
+      const pxCam = cx + camX * scale;
+      const pyCam = cy + camY * scale;
+      const pxObj = cx + objX * scale;
+      const pyObj = cy + objY * scale * 0.65;
+
+      // Line of sight ray from camera to landmark
+      ctxW.strokeStyle = mode === 'se3' ? 'rgba(45,212,191,0.75)' : 'rgba(248,113,113,0.75)';
+      ctxW.lineWidth = 2;
+      ctxW.beginPath();
+      ctxW.moveTo(pxCam, pyCam);
+      ctxW.lineTo(pxObj, pyObj);
+      ctxW.stroke();
+
+      // Reference inertial north ray (star anchor)
+      ctxW.strokeStyle = 'rgba(253,230,138,0.45)';
+      ctxW.lineWidth = 1.4;
+      ctxW.beginPath();
+      ctxW.moveTo(pxCam, pyCam);
+      ctxW.lineTo(pxCam, pyCam - 115);
+      ctxW.stroke();
+
+      // Landmark
+      ctxW.fillStyle = '#f97316';
+      ctxW.beginPath();
+      ctxW.arc(pxObj, pyObj, 11, 0, Math.PI * 2);
+      ctxW.fill();
+      ctxW.strokeStyle = '#ffedd5';
+      ctxW.lineWidth = 2;
+      ctxW.stroke();
+
+      // Camera body & heading wedge
+      ctxW.save();
+      ctxW.translate(pxCam, pyCam);
+      ctxW.rotate(camYaw);
+      ctxW.fillStyle = 'rgba(56,189,248,0.18)';
+      ctxW.beginPath();
+      ctxW.moveTo(0, 0);
+      ctxW.arc(0, 0, 34, -Math.PI * 0.72, -Math.PI * 0.28);
+      ctxW.closePath();
+      ctxW.fill();
+      ctxW.fillStyle = '#38bdf8';
+      ctxW.beginPath();
+      ctxW.arc(0, 0, 8, 0, Math.PI * 2);
+      ctxW.fill();
+      ctxW.restore();
+
+      ctxW.fillStyle = '#e2e8f0';
+      ctxW.font = '600 12px Inter, sans-serif';
+      ctxW.fillText('Top-Down 3D World', 14, 22);
+      ctxW.fillStyle = '#94a3b8';
+      ctxW.font = '11px Inter, sans-serif';
+      ctxW.fillText('Orange: Near landmark | Blue: 360° camera | Ring: Far skybox (r = ∞)', 14, wH - 12);
+
+      // Equirectangular 360° panorama canvas
+      const pW = cPano.width, pH = cPano.height;
+      const grad = ctxP.createLinearGradient(0, 0, 0, pH);
+      grad.addColorStop(0, '#0f172a');
+      grad.addColorStop(0.55, '#1e293b');
+      grad.addColorStop(0.56, '#1e3a3a');
+      grad.addColorStop(1, '#0f2922');
+      ctxP.fillStyle = grad;
+      ctxP.fillRect(0, 0, pW, pH);
+
+      // Horizon line
+      ctxP.strokeStyle = 'rgba(148,163,184,0.28)';
+      ctxP.beginPath();
+      ctxP.moveTo(0, pH * 0.56);
+      ctxP.lineTo(pW, pH * 0.56);
+      ctxP.stroke();
+
+      // Bearing to landmark in camera frame
+      const worldBearObj = Math.atan2(objX - camX, -(objY - camY));
+      const relBearObj = wrapPi(worldBearObj - camYaw);
+      const refStarRel = wrapPi(0 - camYaw);
+      const parallaxRad = wrapPi(worldBearObj - 0); // shift relative to inertial north star!
+
+      // Draw skybox stars (move purely by -camYaw)
+      stars.forEach(s => {
+        const rel = wrapPi(s.ang - camYaw);
+        const x = ((rel / (2 * Math.PI)) + 0.5) * pW;
+        const y = s.y * pH;
+        ctxP.fillStyle = s.col;
+        ctxP.beginPath();
+        ctxP.arc(x, y, s.r * 1.15, 0, Math.PI * 2);
+        ctxP.fill();
+      });
+
+      // Reference inertial north star line
+      const xRef = ((refStarRel / (2 * Math.PI)) + 0.5) * pW;
+      ctxP.strokeStyle = 'rgba(253,230,138,0.6)';
+      ctxP.setLineDash([4, 4]);
+      ctxP.beginPath();
+      ctxP.moveTo(xRef, 36);
+      ctxP.lineTo(xRef, pH - 28);
+      ctxP.stroke();
+      ctxP.setLineDash([]);
+
+      // Landmark on panorama
+      const xObj = ((relBearObj / (2 * Math.PI)) + 0.5) * pW;
+      const yObj = pH * 0.56;
+      const radPx = Math.max(7, Math.min(26, 36 / objDist));
+
+      // Draw parallax offset arrow between skybox anchor and landmark
+      if (Math.abs(xObj - xRef) > 2 && Math.abs(xObj - xRef) < pW * 0.5) {
+        ctxP.strokeStyle = '#2dd4bf';
+        ctxP.lineWidth = 3;
+        ctxP.beginPath();
+        ctxP.moveTo(xRef, yObj - 36);
+        ctxP.lineTo(xObj, yObj - 36);
+        ctxP.stroke();
+        ctxP.fillStyle = '#5eead4';
+        ctxP.font = '600 11px JetBrains Mono, monospace';
+        ctxP.fillText('parallax Δφ', (xRef + xObj) * 0.5 - 36, yObj - 44);
+      }
+
+      ctxP.fillStyle = '#f97316';
+      ctxP.beginPath();
+      ctxP.arc(xObj, yObj, radPx, 0, Math.PI * 2);
+      ctxP.fill();
+      ctxP.strokeStyle = '#ffedd5';
+      ctxP.lineWidth = 2;
+      ctxP.stroke();
+
+      ctxP.fillStyle = '#e2e8f0';
+      ctxP.font = '600 12px Inter, sans-serif';
+      ctxP.fillText('360° Equirectangular Panorama (Camera View)', 14, 22);
+      ctxP.fillStyle = '#94a3b8';
+      ctxP.font = '11px Inter, sans-serif';
+      ctxP.fillText('Dashed gold line: Far-field inertial ray (r = ∞) | Orange: Near landmark', 14, pH - 12);
+
+      // Update status readout
+      const parDeg = Math.abs(parallaxRad * 180 / Math.PI);
+      if (mode === 'so3') {
+        document.getElementById('status-text').innerHTML =
+          '<strong>SO(3) Blindness:</strong> Near landmark stays pinned to the dashed skybox ray (<code>Δφ ≡ 0</code>) at every depth. Any skybox encoder achieves <strong>0.000 loss</strong> with zero depth information.';
+        document.getElementById('status-metric').textContent = 'Parallax Δφ: 0.00° | Skybox loss: 0.000';
+      } else {
+        document.getElementById('status-text').innerHTML =
+          '<strong>SE(3) Parallax Active:</strong> Camera translation pulls the near landmark away from the skybox ray by <code>Δφ ∝ ||Δt|| / r</code>! Closer landmarks shift faster, uniquely identifying metric depth <code>r</code>.';
+        document.getElementById('status-metric').textContent = `Parallax Δφ: ${parDeg.toFixed(1)}° | Depth r = ${objDist.toFixed(1)} m`;
+      }
+
+      requestAnimationFrame(drawFrame);
+    }
+    requestAnimationFrame(drawFrame);
+
+    // --- Interactive Demo 2: 1.0-Pixel Parallax Phase Transition (Exact JSON values) ---
+    const cliffData = [
+      { k: 1, px: 0.79, pos: 0.0029, dep: 0.0205, sky: 0.0530 },
+      { k: 2, px: 1.37, pos: 0.9279, dep: 0.6968, sky: -0.0092 },
+      { k: 3, px: 1.85, pos: 0.9861, dep: 0.8694, sky: -0.0084 },
+      { k: 4, px: 2.28, pos: 0.9897, dep: 0.8760, sky: -0.0075 },
+      { k: 6, px: 2.97, pos: 0.9873, dep: 0.8425, sky: -0.0076 },
+    ];
+    let selIdx = 3; // k=4 default
+
+    function renderCliff() {
+      const btnRow = document.getElementById('cliff-btns');
+      btnRow.innerHTML = cliffData.map((d, i) =>
+        `<button class="k-btn ${i === selIdx ? 'active' : ''}" onclick="selIdx=${i};renderCliff();">k=${d.k} (${d.px.toFixed(2)} px)</button>`
+      ).join('');
+
+      const svg = document.getElementById('cliff-svg');
+      const padL = 56, padR = 24, padT = 18, padB = 38, W = 760, H = 230;
+      const xMap = px => padL + ((px - 0.5) / (3.2 - 0.5)) * (W - padL - padR);
+      const yMap = v => H - padB - ((v - (-0.12)) / (1.12 - (-0.12))) * (H - padT - padB);
+
+      let out = '';
+      [0, 0.5, 1.0].forEach(yv => {
+        const y = yMap(yv);
+        out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+        out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${yv.toFixed(1)}</text>`;
+      });
+      // 1.0 px red cliff line
+      const x1 = xMap(1.0);
+      out += `<line x1="${x1}" y1="${padT}" x2="${x1}" y2="${H - padB}" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,4"/>`;
+      out += `<text x="${x1 + 6}" y="${padT + 14}" font-size="11" font-weight="700" fill="#dc2626">1.0 px quantization floor</text>`;
+
+      const poly = (key, col, dash) => {
+        const pts = cliffData.map(d => `${xMap(d.px)},${yMap(d[key])}`).join(' ');
+        return `<polyline fill="none" stroke="${col}" stroke-width="2.6" ${dash ? 'stroke-dasharray="5,4"' : ''} points="${pts}"/>`;
+      };
+      out += poly('pos', '#2563eb', false);
+      out += poly('dep', '#0d9488', false);
+      out += poly('sky', '#d97706', true);
+
+      cliffData.forEach((d, i) => {
+        const x = xMap(d.px);
+        const r = i === selIdx ? 6.5 : 4.2;
+        if (i === selIdx) {
+          out += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${H - padB}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"/>`;
+        }
+        out += `<circle cx="${x}" cy="${yMap(d.pos)}" r="${r}" fill="#2563eb" stroke="#fff" stroke-width="1.5" style="cursor:pointer" onclick="selIdx=${i};renderCliff();"/>`;
+        out += `<circle cx="${x}" cy="${yMap(d.dep)}" r="${r}" fill="#0d9488" stroke="#fff" stroke-width="1.5" style="cursor:pointer" onclick="selIdx=${i};renderCliff();"/>`;
+        out += `<circle cx="${x}" cy="${yMap(d.sky)}" r="${r - 0.5}" fill="#d97706" stroke="#fff" stroke-width="1.2" style="cursor:pointer" onclick="selIdx=${i};renderCliff();"/>`;
+        out += `<text x="${x}" y="${H - 14}" text-anchor="middle" font-size="11" fill="${i === selIdx ? '#0f172a' : '#64748b'}" font-weight="${i === selIdx ? '700' : '400'}">k=${d.k} (${d.px}px)</text>`;
+      });
+
+      // Legend
+      out += `<g transform="translate(${W - 210}, ${H - 96})">
+        <rect width="182" height="54" rx="6" fill="#fff" stroke="#e2e8f0"/>
+        <circle cx="14" cy="14" r="4" fill="#2563eb"/><text x="24" y="18" font-size="11" fill="#1e293b">3D Position R² (lin)</text>
+        <circle cx="14" cy="30" r="4" fill="#0d9488"/><text x="24" y="34" font-size="11" fill="#1e293b">Metric Depth R² (MLP)</text>
+        <circle cx="14" cy="46" r="4" fill="#d97706"/><text x="24" y="50" font-size="11" fill="#1e293b">Skybox Leakage R²</text>
+      </g>`;
+
+      svg.innerHTML = out;
+      const cur = cliffData[selIdx];
+      document.getElementById('cliff-readout').innerHTML =
+        `Selected <strong>k=${cur.k}</strong> (${cur.px.toFixed(2)} px mean parallax) &rarr; ` +
+        `Position R²: <strong style="color:#2563eb">${cur.pos.toFixed(3)}</strong> &middot; ` +
+        `Depth R²: <strong style="color:#0d9488">${cur.dep.toFixed(3)}</strong> &middot; ` +
+        `Skybox Leakage: <strong style="color:#d97706">${cur.sky.toFixed(3)}</strong>`;
+    }
+    renderCliff();
+
+    function copyText(id, btn) {
+      const txt = document.getElementById(id).textContent;
+      navigator.clipboard.writeText(txt).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = old, 1600);
+      });
+    }
+  </script>
+</body>
+</html>

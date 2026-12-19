@@ -1,5 +1,6 @@
 # Breaking the SO(3) Depth Blindness of 360°-JEPA
 
+[![Project Page](https://img.shields.io/badge/Project%20Page-Interactive-0f766e.svg)](https://marcomarchesi.github.io/se3-360jepa/)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(18%20pages)-b31b1b.svg)](paper_se3_360jepa/se3_360jepa.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
