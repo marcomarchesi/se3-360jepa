@@ -41,7 +41,7 @@
 \large Exact $\SE$-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion}
 
 \author{
-  Marco Marchesi\thanks{Email: \texttt{marco@heynod.si}; ORCID: \href{https://orcid.org/0000-0002-1273-5093}{0000-0002-1273-5093}. Code, datasets, and reproducible benchmarks: \url{https://github.com/marcomarchesi/se3-360jepa}.}\\
+  Marco Marchesi\thanks{Email: \texttt{marco@heynod.si}; ORCID: \href{https://orcid.org/0000-0002-1273-5093}{0000-0002-1273-5093}. Code, datasets, and reproducible benchmarks: \url{https://github.com/marcomarchesi/se3-360jepa}. Interactive project page: \url{https://marcomarchesi.github.io/se3-360jepa/}.}\\
   \textit{Independent Researcher}
 }
 
@@ -503,7 +503,7 @@ While Experiments~4--6 extend our framework to dense multi-object scenes, noisy/
 Pure $\SO$-equivariant $360^\circ$ latent prediction is fundamentally blind to metric depth whenever a model must learn 3D geometry without pretrained depth priors, and standard action-conditioned forward JEPA, \SIGReg, pixel autoencoders, and unstructured MLP inverse dynamics all fail on raw $360^\circ$ panoramas dominated by far-field skyboxes. By formulating $\SE$-equivariant parallax both globally (all-pairs world-frame Cauchy triangulation with exact $\Otwo_W \times \mathbb{Z}_2$ equirectangular symmetry and an unbiased world-origin gauge anchor) and densely (per-ray $\SE$ spherical ray warping of per-frame standardized stop-gradient local latent tokens), compact spherical ConvNets learn near-oracle 3D position, dense multi-object metric depth fields, and zero-shot 5-step $\SE$ physics rollouts from raw $360^\circ$ RGB pixels with zero depth labels and zero RGB pixel decoder---rejecting skyboxes, drifting clouds, and occluding distractors, surviving $26^\circ$/$0.86$\,m integrated odometry drift and uncalibrated scales, and outperforming $\SO$ $360^\circ$-JEPA, raw RGB Photometric SfM, standardized RGB warping (5/6 metrics), and Monodepth2 SSIM+L1 (3/3-seed stability) under auto-exposure jitter on real-world \textsc{Holo360D} indoor and outdoor panoramas.
 
 \section*{Acknowledgments}
-Experiments and manuscript preparation were conducted with AI-assisted coding and verification workflows; all theoretical proofs, experimental designs, held-out evaluations, and final claims were audited and verified by the human author.
+These theoretical results, multi-seed spherical benchmarks, real-world \textsc{Holo360D} evaluations, and verification workflows were powered by Gemini~4 Neon running within the undisclosed NOD protocol~\cite{nod2026}, with Marco Marchesi as human author.
 
 {\footnotesize
 \begin{thebibliography}{99}
@@ -608,6 +608,11 @@ PNAS \textbf{17}(5), 315--318 (1931).
 N.~Takeishi, Y.~Kawahara, and T.~Yairi,
 \emph{Learning Koopman Invariant Subspaces for Dynamic Mode Decomposition},
 NeurIPS (2017).
+
+\bibitem{nod2026}
+M.~Marchesi,
+\emph{The NOD Protocol},
+undisclosed (2026).
 
 \end{thebibliography}
 }
