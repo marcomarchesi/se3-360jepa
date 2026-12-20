@@ -3,7 +3,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25417231.svg)](https://doi.org/10.5281/zenodo.25417231)
 [![Project Page](https://img.shields.io/badge/Project%20Page-Interactive-0f766e.svg)](https://marcomarchesi.github.io/se3-360jepa/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marcomarchesi/se3-360jepa/blob/main/notebooks/train_holo360d_vit_gpu.ipynb)
-[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(18%20pages)-b31b1b.svg)](paper_se3_360jepa/se3_360jepa.pdf)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(v2%2C%2020%20pages)-b31b1b.svg)](paper_se3_360jepa/se3_360jepa.pdf)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 > **Breaking the SO(3) Depth Blindness of 360°-JEPA: Exact SE(3)-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion**
@@ -17,11 +17,11 @@ Recent spherical self-supervised models like **$360^\circ$-JEPA** align features
 
 This paper proves the blind spot, exposes why standard fixes (forward JEPA, SIGReg, pixel autoencoders, unstructured MLP inverse dynamics, and VICReg variance floors) fail on raw $360^\circ$ pixels, and introduces **$\mathrm{SE}(3)$-Equivariant Parallax JEPA** — both globally (all-pairs world-frame Cauchy triangulation) and densely (per-ray $\mathrm{SE}(3)$ spherical ray warping of stop-gradient standardized local latent tokens).
 
-![Real-world Holo360D metric inverse-depth recovery](paper_se3_360jepa/figures/fig7_holo360d_real_depth.png)
+![Zero-shot unseen-building Holo360D depth recovery with pretrained DINOv2 ViT-S/14](paper_se3_360jepa/figures/fig8_vit_holo360d_unseen.jpg)
 
 ---
 
-## Headline Verified Results (6 Held-Out Benchmarks, >270 Trained Encoders)
+## Headline Verified Results (7 Held-Out Benchmarks, >300 Trained Encoders)
 
 | Benchmark | Pure $\mathrm{SO}(3)$ $360^\circ$-JEPA | Our $\mathrm{SE}(3)$-Parallax $360^\circ$-JEPA | Key Finding |
 | :--- | :---: | :---: | :--- |
@@ -30,7 +30,8 @@ This paper proves the blind spot, exposes why standard fixes (forward JEPA, SIGR
 | **Exp 3: Occluded Dynamic Distractor** *(5 seeds, equal budget)* | Depth $R^2 = -0.074$ | **Pos `+0.992`, Depth `+0.886`, 5-step `+0.877`** | 5/5 single-pass convergence; rejects skybox (`-0.033`), clouds (`-0.033`), and moving occluder (`-0.037`) |
 | **Exp 4: Dense Multi-Object $32{\times}64$ Depth** *(3 seeds)* | Probe $R^2 = -0.222$ | **Direct `+0.820`, Probe `+0.771` (`+0.994` gain)** | Zero RGB decoder, zero depth labels; matches RGB Photometric SfM with cleaner sky (`0.048` vs `0.066`) |
 | **Exp 5: Odometry Drift & Unknown Scale** *(21 runs)* | N/A ($\Delta t = 0$) | **Pos `+0.984`, Depth `+0.912` at `26° / 0.86 m` drift** | Exact global scale recovery (`0.40x → α̂ = 0.390`), per-episode random scales, and heading-only translation |
-| **Exp 6: Real-World `Holo360D` Indoor+Outdoor** *(30 runs)* | Probe $R^2 = +0.109$ | **Clean probe `+0.402` (`+0.293` gain); Exp-jitter `3×3` detached `r = +0.580`, unseen `r = +0.302`** | Under auto-exposure jitter, beats raw RGB, beats per-frame standardized RGB on **5/6 metrics**, and avoids Monodepth2 `SSIM+L1`'s 1/3-seed collapse (`-0.710`) |
+| **Exp 6: Real `Holo360D` Scratch CNN** *(64×128, 30 runs)* | Probe $R^2 = +0.109$ | **Clean probe `+0.402` (`+0.293`); Exp `3×3` `r = +0.580`** | Under auto-exposure jitter, beats raw RGB, standardized RGB on **5/6 metrics**, and Monodepth2 `SSIM+L1`'s 1/3-seed collapse |
+| **Exp 7: Real `Holo360D` Pretrained ViT-S/14 (23.0M)** *(140×280, 18→6 unseen bldgs, 30 GPU runs)* | Unseen probe `-0.836` (HO `+0.296`) | **Unseen Dir $R^2 = \mathbf{+0.420 \pm 0.088}$, $\delta_1 = \mathbf{38.6\%}$ (clean); Exp `#1` all unseen metrics: $R^2 = \mathbf{+0.365 \pm 0.044}$, $\delta_1 = \mathbf{39.9\%}$** | Clean RGB SfM overfits to **`+0.005` unseen $R^2$**; our latent ViT matches Supervised LiDAR Oracle unseen $\delta_1$ (`39.0%`) with zero depth labels and beats raw RGB, std-RGB, and SSIM+L1 (`3.4×` lower variance) under exposure jitter |
 
 ![Dense multi-object synthetic 360° metric depth](paper_se3_360jepa/figures/fig5_dense_depth_maps.png)
 

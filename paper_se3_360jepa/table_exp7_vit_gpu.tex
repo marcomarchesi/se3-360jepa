@@ -1,0 +1,29 @@
+% Auto-generated from paper_se3_360jepa/data/vit_s14_holo360d_3seed.json (DO NOT EDIT BY HAND)
+\begin{table}[t]
+\centering
+\caption{\textbf{Experiment~7 (Pretrained DINOv2 ViT-S/14 Scaling on Real-World \textsc{Holo360D}~\cite{ou2026holo360d}, $140{\times}280$, 3 seeds, 23.0M params, 18 train $\to$ 6 completely unseen test buildings, 700 steps on Tesla~T4).} Every model starts from identical pretrained \texttt{vit\_small\_patch14\_dinov2} weights with a circular-padding spherical DPT decoder (zero depth labels for all self-supervised methods). \emph{Top (Clean):} Raw RGB Photometric SfM overfits the 18 training scenes (held-out $R^2 = +0.718$) and collapses to $+0.005$ on unseen buildings, whereas our stop-gradient latent \texttt{dense\_se3\_360jepa} generalizes strongly to unseen buildings ($+0.420 \pm 0.088$, matching the supervised LiDAR oracle's $\delta_1 = 39.0\%$ at $38.6\%$). \emph{Bottom (Auto-Exposure Jitter):} Our detached $3{\times}3$ latent ViT ranks \textbf{\#1 on every unseen-building metric} across 3 seeds, outperforming raw RGB, standardized RGB, and Monodepth2 SSIM+L1 with $3.4{\times}$ lower variance and exceeding the supervised oracle on unseen $\delta_1$ ($39.9\%$). $^\star$Linear probe on frozen \texttt{so3\_360jepa} ViT features scores $-0.836 \pm 0.134$ ($r = +0.258$) on unseen buildings.}
+\label{tab:exp7_vit_gpu}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method (3 seeds, 23.0M DINOv2 ViT-S/14) & Unseen Dir $R^2$ & Unseen $r$ & Unseen MAE $\downarrow$ & Unseen $\delta_1$ & Held-out Dir $R^2$ & Held-out Probe $R^2$ \\
+\midrule
+\multicolumn{7}{l}{\textit{Part A: Clean Real-World \textsc{Holo360D} (18 Train Buildings $\to$ 6 Completely Unseen Official Test Buildings)}} \\
+\textit{Supervised LiDAR Oracle (real GT $d^*$ labels)} & $+0.547 \pm 0.028$ & $+0.789 \pm 0.016$ & $0.167 \pm 0.006$ & $39.0\% \pm 0.8\%$ & $+0.911 \pm 0.006$ & $+0.905 \pm 0.004$ \\
+\midrule
+\texttt{so3\_360jepa}~\cite{zhang2026panojepa} ($\kappa \equiv 0$, ViT)$^\star$ & --- & --- & --- & --- & --- & $+0.296 \pm 0.085$ \\
+\texttt{pure\_rotation} ($\Delta t = 0$, ViT control) & $-0.348 \pm 0.043$ & $-0.058 \pm 0.048$ & $0.291 \pm 0.005$ & $13.8\% \pm 1.2\%$ & $-0.535 \pm 0.031$ & $+0.314 \pm 0.061$ \\
+\texttt{dense\_photometric\_sfm} (RGB pixel warp) & $+0.004 \pm 0.202$ & $+0.540 \pm 0.072$ & $0.236 \pm 0.016$ & $34.1\% \pm 1.3\%$ & $+0.718 \pm 0.041$ & $+0.773 \pm 0.028$ \\
+\texttt{dense\_se3\_360jepa} (ours, $1{\times}1$ commuting) & $+0.337 \pm 0.078$ & $+0.601 \pm 0.045$ & $0.188 \pm 0.005$ & $38.1\% \pm 1.8\%$ & $+0.177 \pm 0.075$ & $+0.684 \pm 0.046$ \\
+\textbf{\texttt{dense\_se3\_360jepa} (ours, $3{\times}3$ detached)} & \textbf{$+0.420 \pm 0.088$} & \textbf{$+0.650 \pm 0.066$} & \textbf{$0.179 \pm 0.017$} & \textbf{$38.6\% \pm 2.8\%$} & \textbf{$+0.226 \pm 0.050$} & \textbf{$+0.655 \pm 0.041$} \\
+\midrule
+\multicolumn{7}{l}{\textit{Part B: Per-Frame Camera Auto-Exposure Jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$)}} \\
+\texttt{dense\_photometric\_sfm} (raw RGB) & $-0.030 \pm 0.155$ & $+0.280 \pm 0.128$ & $0.236 \pm 0.015$ & $28.7\% \pm 1.4\%$ & $-0.214 \pm 0.167$ & $+0.323 \pm 0.096$ \\
+\texttt{dense\_photometric\_std} (per-frame std RGB) & $+0.300 \pm 0.049$ & $+0.566 \pm 0.036$ & $0.199 \pm 0.003$ & $34.2\% \pm 1.5\%$ & $+0.186 \pm 0.093$ & $+0.466 \pm 0.036$ \\
+\texttt{dense\_photometric\_ssim} (SSIM+L1~\cite{godard2019monodepth2}) & $+0.343 \pm 0.149$ & $+0.611 \pm 0.110$ & $0.204 \pm 0.022$ & $32.9\% \pm 3.5\%$ & $+0.439 \pm 0.104$ & $+0.731 \pm 0.039$ \\
+\textbf{\texttt{dense\_se3\_360jepa} (ours, $3{\times}3$ detached)} & \textbf{$+0.365 \pm 0.044$} & \textbf{$+0.616 \pm 0.031$} & \textbf{$0.181 \pm 0.005$} & \textbf{$39.9\% \pm 1.5\%$} & \textbf{$+0.182 \pm 0.074$} & \textbf{$+0.665 \pm 0.087$} \\
+\bottomrule
+\end{tabular}}
+\end{table}
