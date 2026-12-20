@@ -1,6 +1,6 @@
 # Breaking the SO(3) Depth Blindness of 360°-JEPA
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25417231.svg)](https://doi.org/10.5281/zenodo.25417231)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25417230.svg)](https://doi.org/10.5281/zenodo.25417230)
 [![Project Page](https://img.shields.io/badge/Project%20Page-Interactive-0f766e.svg)](https://marcomarchesi.github.io/se3-360jepa/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/marcomarchesi/se3-360jepa/blob/main/notebooks/train_holo360d_vit_gpu.ipynb)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(v2%2C%2020%20pages)-b31b1b.svg)](paper_se3_360jepa/se3_360jepa.pdf)
@@ -112,7 +112,7 @@ python3 paper_se3_360jepa/run_holo360d_experiment.py --seeds 0 1 2 --steps 420 -
   year      = {2026},
   month     = {December},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.25417231},
-  url       = {https://doi.org/10.5281/zenodo.25417231}
+  doi       = {10.5281/zenodo.25417230},
+  url       = {https://doi.org/10.5281/zenodo.25417230}
 }
 ```
