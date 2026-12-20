@@ -1,0 +1,90 @@
+{
+  "manifest": {
+    "train": [
+      "train/Indoor_004.zip",
+      "train/Indoor_005.zip",
+      "train/Outdoor_003.zip",
+      "train/Indoor_006.zip",
+      "train/Indoor_010.zip",
+      "train/Outdoor_005.zip",
+      "train/Indoor_012.zip",
+      "train/Indoor_013.zip",
+      "train/Outdoor_006.zip",
+      "train/Indoor_014.zip",
+      "train/Indoor_017.zip",
+      "train/Outdoor_007.zip",
+      "train/Indoor_019.zip",
+      "train/Indoor_020.zip",
+      "train/Outdoor_008.zip",
+      "train/Indoor_021.zip",
+      "train/Indoor_022.zip",
+      "train/Outdoor_010.zip"
+    ],
+    "test": [
+      "test/Indoor_001.zip",
+      "test/Indoor_002.zip",
+      "test/Indoor_007.zip",
+      "test/Indoor_008.zip",
+      "test/Indoor_009.zip",
+      "test/Indoor_015.zip",
+      "test/Indoor_016.zip",
+      "test/Indoor_018.zip",
+      "test/Indoor_041.zip",
+      "test/Indoor_044.zip",
+      "test/Indoor_048.zip",
+      "test/Indoor_053.zip",
+      "test/Outdoor_001.zip",
+      "test/Outdoor_004.zip",
+      "test/Outdoor_009.zip",
+      "test/Outdoor_019.zip"
+    ]
+  },
+  "commit": "cf662eb2ec3ec0688fa5baf1663cdf820561a3e7",
+  "source": "Colab paired evaluation output, aggregate metrics only",
+  "device": "Tesla T4",
+  "valid_pixels_per_run": 17464374,
+  "steps": 700,
+  "frames_per_test_scene": 36,
+  "methods": {
+    "dense_photometric_sfm": {
+      "0": {
+        "pooled_r2": 0.5374498671336008,
+        "scene_mean_r2": 0.06352570830454073,
+        "inverse_depth_mae": 0.2330691938310813,
+        "delta1": 0.3795514227993514
+      },
+      "1": {
+        "pooled_r2": 0.5953837073024271,
+        "scene_mean_r2": 0.1796923955622377,
+        "inverse_depth_mae": 0.21832266357435012,
+        "delta1": 0.4132923974257537
+      },
+      "2": {
+        "pooled_r2": 0.5103550632319189,
+        "scene_mean_r2": -0.18943319494318817,
+        "inverse_depth_mae": 0.24077621676951025,
+        "delta1": 0.3914189538084789
+      }
+    },
+    "dense_se3_conv3x3": {
+      "0": {
+        "pooled_r2": 0.33704989178232436,
+        "scene_mean_r2": 0.15589612737144548,
+        "inverse_depth_mae": 0.2530009622320958,
+        "delta1": 0.3970302056059954
+      },
+      "1": {
+        "pooled_r2": 0.11131033257172851,
+        "scene_mean_r2": -0.05053114727908914,
+        "inverse_depth_mae": 0.2906888799121532,
+        "delta1": 0.3612719242040969
+      },
+      "2": {
+        "pooled_r2": 0.21356704279953376,
+        "scene_mean_r2": 0.022218940978617575,
+        "inverse_depth_mae": 0.27618583301176547,
+        "delta1": 0.376074916856453
+      }
+    }
+  }
+}

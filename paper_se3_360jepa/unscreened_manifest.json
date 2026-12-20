@@ -1,0 +1,40 @@
+{
+  "train": [
+    "train/Indoor_004.zip",
+    "train/Indoor_005.zip",
+    "train/Outdoor_003.zip",
+    "train/Indoor_006.zip",
+    "train/Indoor_010.zip",
+    "train/Outdoor_005.zip",
+    "train/Indoor_012.zip",
+    "train/Indoor_013.zip",
+    "train/Outdoor_006.zip",
+    "train/Indoor_014.zip",
+    "train/Indoor_017.zip",
+    "train/Outdoor_007.zip",
+    "train/Indoor_019.zip",
+    "train/Indoor_020.zip",
+    "train/Outdoor_008.zip",
+    "train/Indoor_021.zip",
+    "train/Indoor_022.zip",
+    "train/Outdoor_010.zip"
+  ],
+  "test": [
+    "test/Indoor_001.zip",
+    "test/Indoor_002.zip",
+    "test/Indoor_007.zip",
+    "test/Indoor_008.zip",
+    "test/Indoor_009.zip",
+    "test/Indoor_015.zip",
+    "test/Indoor_016.zip",
+    "test/Indoor_018.zip",
+    "test/Indoor_041.zip",
+    "test/Indoor_044.zip",
+    "test/Indoor_048.zip",
+    "test/Indoor_053.zip",
+    "test/Outdoor_001.zip",
+    "test/Outdoor_004.zip",
+    "test/Outdoor_009.zip",
+    "test/Outdoor_019.zip"
+  ]
+}

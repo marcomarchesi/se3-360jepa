@@ -34,7 +34,7 @@ def main() -> None:
 
     core_rows = [
         ("supervised_lidar_oracle", r"\textit{Supervised LiDAR Oracle (real GT $d^*$ labels)}", False, True),
-        ("so3_360jepa", r"\texttt{so3\_360jepa} ($\kappa \equiv 0$ ablation of~\cite{zhang2026panojepa})", False, False),
+        ("so3_360jepa", r"\texttt{so3\_360jepa} ($\kappa \equiv 0$ warp control)", False, False),
         ("pure_rotation_control", r"\texttt{pure\_rotation} ($\Delta t = 0$, real $\SE$ control)", False, False),
         ("dense_photometric_sfm", r"\texttt{dense\_photometric\_sfm} (RGB pixel warp)", False, False),
         ("dense_se3_360jepa", r"\textbf{\texttt{dense\_se3\_360jepa} (ours, $1{\times}1$ latent)}", True, False),
@@ -43,7 +43,7 @@ def main() -> None:
         ("dense_photometric_sfm_exp", r"\texttt{dense\_photometric\_sfm} (raw RGB)", False),
         ("dense_photometric_std_exp", r"\texttt{dense\_photometric\_std} (per-frame std RGB)", False),
         ("dense_photometric_ssim_exp", r"\texttt{dense\_photometric\_ssim} (SSIM+L1~\cite{godard2019monodepth2})$^\dagger$", False),
-        ("dense_se3_360jepa_exp", r"\texttt{dense\_se3\_360jepa} (ours, $1{\times}1$ commuting)", False),
+        ("dense_se3_360jepa_exp", r"\texttt{dense\_se3\_360jepa} (ours, $1{\times}1$ pointwise)", False),
         ("dense_se3_conv3x3_exp", r"\textbf{\texttt{dense\_se3\_360jepa} (ours, $3{\times}3$ detached)}", True),
     ]
 
@@ -51,7 +51,7 @@ def main() -> None:
         r"% Auto-generated from holo360d_results_holo3s_final.json + holo360d_results_holo3s_p1_fair.json (DO NOT EDIT BY HAND)",
         r"\begin{table}[t]",
         r"\centering",
-        rf"\caption{{\textbf{{Experiment~6 (Real-World \textsc{{Holo360D}}~\cite{{ou2026holo360d}} Multi-Scene Indoor+Outdoor $360^\circ$ Benchmark, $64{{\times}}128$, {n_seeds} seeds, {params:,}-param circular U-Net, {steps} steps).}} Trained strictly from scratch on 6 real scenes (4 Indoor + 2 Outdoor, frames $0\text{{--}}79$, zero depth labels for all self-supervised methods) and evaluated against real LiDAR \texttt{{mesh\_depth}} on (i)~held-out future viewpoints ($t \ge 80$) and (ii)~3 completely unseen official \textsc{{Holo360D}} test buildings (\texttt{{Indoor\_001}}, \texttt{{Indoor\_016}}, \texttt{{Outdoor\_004}}). \emph{{Top:}} Clean real video. \emph{{Bottom:}} Per-frame camera auto-exposure jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$), including controlled per-frame standardized RGB (\texttt{{dense\_photometric\_std}}) and Monodepth2 SSIM+L1 (\texttt{{dense\_photometric\_ssim}}) baselines alongside our detached $1{{\times}}1$ and $3{{\times}}3$ latent tokenizers. $^\dagger$SSIM+L1 suffers catastrophic collapse on 1/3 seeds (seed~0 held-out $R^2 = -0.710$, $r = -0.162$, unseen $R^2 = -0.415$).}}",
+        rf"\caption{{\textbf{{Experiment~6 (Real-World Holo360D~\cite{{ou2026holo360d}} Multi-Scene Indoor+Outdoor $360^\circ$ Benchmark, $64{{\times}}128$, {n_seeds} seeds, {params:,}-param circular U-Net, {steps} steps).}} Trained strictly from scratch on 6 real scenes (4 Indoor + 2 Outdoor, frames $0\text{{--}}79$, no depth targets in self-supervised losses) and evaluated against real LiDAR \texttt{{mesh\_depth}} on (i)~held-out future viewpoints ($t \ge 80$) and (ii)~3 held-out official Holo360D test buildings (\texttt{{Indoor\_001}}, \texttt{{Indoor\_016}}, \texttt{{Outdoor\_004}}). \emph{{Top:}} Clean real video. \emph{{Bottom:}} Per-frame camera auto-exposure jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$), including controlled per-frame standardized RGB (\texttt{{dense\_photometric\_std}}) and Monodepth2 SSIM+L1 (\texttt{{dense\_photometric\_ssim}}) baselines alongside our detached $1{{\times}}1$ and $3{{\times}}3$ latent tokenizers. $^\dagger$SSIM+L1 suffers catastrophic collapse on 1/3 seeds (seed~0 held-out $R^2 = -0.710$, $r = -0.162$, unseen $R^2 = -0.415$).}}",
         r"\label{tab:exp6_holo360d}",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{3.5pt}",
@@ -60,7 +60,7 @@ def main() -> None:
         r"\toprule",
         r"Method (3 seeds, matched U-Net) & Held-out Dir $R^2$ & Held-out $r$ & Held-out $\delta_1$ & Held-out Probe $R^2$ & Unseen Dir $R^2$ & Unseen $r$ \\",
         r"\midrule",
-        r"\multicolumn{7}{l}{\textit{Part A: Standard Real-World \textsc{Holo360D} (6 Train Scenes $\to$ Held-Out Viewpoints \& 3 Unseen Test Buildings)}} \\",
+        r"\multicolumn{7}{l}{\textit{Part A: Standard Real-World Holo360D (6 Train Scenes $\to$ Held-Out Viewpoints \& 3 Unseen Test Buildings)}} \\",
     ]
 
     for key, label, bold, is_oracle in core_rows:

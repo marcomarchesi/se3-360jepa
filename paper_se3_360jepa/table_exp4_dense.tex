@@ -1,7 +1,7 @@
 % Auto-generated from paper_se3_360jepa/data/dense360_results_dense3s.json (DO NOT EDIT BY HAND)
 \begin{table}[t]
 \centering
-\caption{\textbf{Experiment~4 (Dense Multi-Object $360^\circ$ Metric Depth Field, untouched test split, 3 seeds, 58,241-param circular U-Net, 420 steps).} Scenes contain a textured static floor, 4 distinct static 3D spheres, a far-field skybox ($\kappa^*=0$), z-buffer occlusion, and an independently moving distractor. Evaluated strictly on static pixels (all non-distractor rays). Our pure latent-space \texttt{dense\_se3\_360jepa} (zero RGB pixel loss, zero depth labels) jumps $+0.994$ in frozen probe $R^2$ over \texttt{so3\_360jepa}, matches \texttt{dense\_photometric\_sfm} on static disparity $R^2$ and MAE while achieving cleaner zero-disparity sky ($0.048$ vs.\ $0.066$), and collapses to $R^2 = -0.016$ under the $\Delta t = 0$ control.}
+\caption{\textbf{Experiment~4 (Dense Multi-Object $360^\circ$ Metric Depth Field, untouched test split, 3 seeds, 58,241-param circular U-Net, 420 steps).} Scenes contain a textured static floor, 4 distinct static 3D spheres, a far-field skybox ($\kappa^*=0$), z-buffer occlusion, and an independently moving distractor. Evaluated strictly on static pixels (all non-distractor rays). Our pure latent-space \texttt{dense\_se3\_360jepa} (zero RGB pixel loss, zero depth labels) jumps $+0.993$ in frozen probe $R^2$ over \texttt{so3\_360jepa}, matches \texttt{dense\_photometric\_sfm} on static disparity $R^2$ and MAE while achieving cleaner zero-disparity sky ($0.048$ vs.\ $0.066$), and collapses to $R^2 = -0.016$ under the $\Delta t = 0$ control.}
 \label{tab:exp4_dense}
 \footnotesize
 \setlength{\tabcolsep}{4.2pt}
@@ -12,7 +12,7 @@ Method (3 seeds, matched U-Net) & Direct $\kappa$ $R^2$ & Direct MAE & Direct $r
 \midrule
 \textit{Supervised Dense Oracle (GT $\kappa^*$ labels)} & $+0.957 \pm 0.002$ & $0.0229 \pm 0.0003$ & $+0.979 \pm 0.001$ & $+0.900 \pm 0.005$ & $0.007 \pm 0.001$ & $+0.912 \pm 0.012$ \\
 \midrule
-\texttt{so3\_360jepa} ($\kappa \equiv 0$ ablation of~\cite{zhang2026panojepa}) & --- & --- & --- & --- & --- & $-0.222 \pm 0.703$ \\
+\texttt{so3\_360jepa} ($\kappa \equiv 0$ warp control) & --- & --- & --- & --- & --- & $-0.222 \pm 0.703$ \\
 \texttt{pure\_rotation} ($\Delta t = 0$, dense $\SE$ control) & $-0.016 \pm 0.007$ & $0.1913 \pm 0.0011$ & $+0.036 \pm 0.040$ & $-1.022 \pm 0.065$ & $0.154 \pm 0.007$ & $+0.441 \pm 0.128$ \\
 \texttt{dense\_photometric\_sfm} (RGB pixel warp) & $+0.831 \pm 0.008$ & $0.0606 \pm 0.0009$ & $+0.926 \pm 0.004$ & $+0.820 \pm 0.022$ & $0.066 \pm 0.001$ & $+0.881 \pm 0.006$ \\
 \midrule

@@ -16,7 +16,6 @@ FIG5 = ROOT / "figures/fig5_dense_depth_maps.png"
 
 import sys
 sys.path.insert(0, str(ROOT.parent))
-from paper_se3_360jepa.prepare_dense360_data import colorize_disparity
 
 
 def fmt_pm(d: dict, signed: bool = True) -> str:
@@ -35,7 +34,7 @@ def build_table() -> None:
 
     rows = [
         ("supervised_dense_oracle", r"\textit{Supervised Dense Oracle (GT $\kappa^*$ labels)}", False, True),
-        ("so3_360jepa", r"\texttt{so3\_360jepa} ($\kappa \equiv 0$ ablation of~\cite{zhang2026panojepa})", False, False),
+        ("so3_360jepa", r"\texttt{so3\_360jepa} ($\kappa \equiv 0$ warp control)", False, False),
         ("pure_rotation_se3_jepa", r"\texttt{pure\_rotation} ($\Delta t = 0$, dense $\SE$ control)", False, False),
         ("dense_photometric_sfm", r"\texttt{dense\_photometric\_sfm} (RGB pixel warp)", False, False),
         ("dense_se3_360jepa", r"\textbf{\texttt{dense\_se3\_360jepa} (ours, zero RGB loss)}", True, False),
@@ -45,7 +44,7 @@ def build_table() -> None:
         r"% Auto-generated from paper_se3_360jepa/data/dense360_results_dense3s.json (DO NOT EDIT BY HAND)",
         r"\begin{table}[t]",
         r"\centering",
-        rf"\caption{{\textbf{{Experiment~4 (Dense Multi-Object $360^\circ$ Metric Depth Field, untouched test split, 3 seeds, {params:,}-param circular U-Net, {steps} steps).}} Scenes contain a textured static floor, 4 distinct static 3D spheres, a far-field skybox ($\kappa^*=0$), z-buffer occlusion, and an independently moving distractor. Evaluated strictly on static pixels (all non-distractor rays). Our pure latent-space \texttt{{dense\_se3\_360jepa}} (zero RGB pixel loss, zero depth labels) jumps $+0.994$ in frozen probe $R^2$ over \texttt{{so3\_360jepa}}, matches \texttt{{dense\_photometric\_sfm}} on static disparity $R^2$ and MAE while achieving cleaner zero-disparity sky ($0.048$ vs.\ $0.066$), and collapses to $R^2 = -0.016$ under the $\Delta t = 0$ control.}}",
+        rf"\caption{{\textbf{{Experiment~4 (Dense Multi-Object $360^\circ$ Metric Depth Field, untouched test split, 3 seeds, {params:,}-param circular U-Net, {steps} steps).}} Scenes contain a textured static floor, 4 distinct static 3D spheres, a far-field skybox ($\kappa^*=0$), z-buffer occlusion, and an independently moving distractor. Evaluated strictly on static pixels (all non-distractor rays). Our pure latent-space \texttt{{dense\_se3\_360jepa}} (zero RGB pixel loss, zero depth labels) jumps $+0.993$ in frozen probe $R^2$ over \texttt{{so3\_360jepa}}, matches \texttt{{dense\_photometric\_sfm}} on static disparity $R^2$ and MAE while achieving cleaner zero-disparity sky ($0.048$ vs.\ $0.066$), and collapses to $R^2 = -0.016$ under the $\Delta t = 0$ control.}}",
         r"\label{tab:exp4_dense}",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{4.2pt}",
@@ -109,6 +108,7 @@ def add_colorbar_to_fig5() -> None:
     bx0, bx1 = 310, w - 110
     by0, by1 = h + 10, h + 26
     grad = np.linspace(0.0, 0.65, bx1 - bx0, dtype=np.float32)[None, :].repeat(by1 - by0, axis=0)
+    from paper_se3_360jepa.prepare_dense360_data import colorize_disparity
     bar_rgb = colorize_disparity(grad, vmax=0.65)
     canvas.paste(Image.fromarray(bar_rgb), (bx0, by0))
     draw.rectangle([bx0, by0, bx1 - 1, by1 - 1], outline=(70, 78, 92), width=1)

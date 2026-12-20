@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Breaking the SO(3) Depth Blindness of 360°-JEPA</title>
-  <meta name="description" content="Pure SO(3) rotational 360°-JEPA is mathematically blind to metric 3D depth. SE(3)-Equivariant Parallax JEPA fixes it with zero depth labels and zero pixel decoder—validated across 6 benchmarks including real-world Holo360D LiDAR video." />
+  <title>From SO(3) to SE(3): Parallax Identifiability in 360°-JEPA</title>
+  <meta name="description" content="Pure SO(3) rotation preserves ray correspondences at every scene depth, leaving range undetermined. We characterize SE(3) parallax identifiability globally and per-ray, with transparent benchmarks across synthetic worlds and all 16 official Holo360D test scenes." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -433,10 +433,9 @@
   <!-- HERO -->
   <header class="hero">
     <div class="container">
-      <h1 class="publication-title">Breaking the $\mathrm{SO}(3)$ Depth Blindness of $360^\circ$-JEPA</h1>
-      <p class="publication-subtitle">Exact $\mathrm{SE}(3)$-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion</p>
+      <h1 class="publication-title">From $\mathrm{SO}(3)$ to $\mathrm{SE}(3)$:<br/>Parallax Identifiability in $360^\circ$-JEPA</h1>
       <p class="tldr-lead">
-        Pure camera rotation ($\mathrm{SO}(3)$) moves a nearby obstacle and a distant skybox identically across a $360^\circ$ panorama—leaving rotational JEPAs <strong>mathematically blind to metric depth</strong>. Upgrading latent prediction to full rigid motion ($\mathrm{SE}(3)$ parallax) breaks the shortcut with <strong>zero depth labels and zero pixel decoder</strong>, verified from synthetic worlds to real <strong>Holo360D</strong> LiDAR video.
+        Rotating a $360^\circ$ camera preserves ray correspondences at every scene depth, leaving metric range undetermined by the correspondence alone. We characterize what camera translation ($\mathrm{SE}(3)$ parallax) adds theoretically and evaluate global and dense parallax objectives across synthetic worlds and real <strong>Holo360D</strong> LiDAR video&mdash;including a transparent unscreened evaluation across <strong>all 16 official test scenes</strong>.
       </p>
       <div class="publication-authors">
         <a href="https://orcid.org/0000-0002-1273-5093" target="_blank" rel="noopener">Marco Marchesi</a>
@@ -470,12 +469,8 @@
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-val">+0.420 $R^2$</div>
-          <div class="kpi-label">Zero-shot <strong>unseen-building</strong> ViT-S/14 depth on 6 real <strong>Holo360D</strong> buildings (RGB SfM collapses to <code>+0.005</code>; matches LiDAR oracle $\delta_1$)</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-val">#1 Unseen</div>
-          <div class="kpi-label">Under auto-exposure jitter, our 3&times;3 ViT beats raw RGB, std-RGB &amp; SSIM+L1 on <strong>every unseen metric</strong> (<code>+0.365</code>, $\delta_1 = 39.9\%$, <code>3.4&times;</code> lower std)</div>
+          <div class="kpi-val">Exact Theory</div>
+          <div class="kpi-label">Characterizes $\mathrm{SO}(3)$ shortcuts, componentwise $\mathrm{SE}(3)$ gauge ambiguity, and per-ray range uniqueness under transverse motion</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-val">+0.994 $R^2$</div>
@@ -484,6 +479,10 @@
         <div class="kpi-card">
           <div class="kpi-val">26&deg; / 0.86 m</div>
           <div class="kpi-label">Integrated 32-step odometry drift survived (<code>pos +0.984</code>, <code>depth +0.912</code>) plus unknown scale invariance</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val">All 16 Scenes</div>
+          <div class="kpi-label">Unscreened <strong>Holo360D</strong> ViT rerun (17.46M px): RGB leads pooled $R^2$ (<code>0.548</code> vs <code>0.221</code>), latent edges scene-mean (<code>0.043</code> vs <code>0.018</code>)</div>
         </div>
       </div>
     </div>
@@ -568,26 +567,57 @@
     </div>
   </section>
 
-  <!-- REAL-WORLD HOLO360D VIT SCALING (EXP 7) + SCRATCH CNN (EXP 6) -->
+  <!-- REAL-WORLD HOLO360D VIT SCALING (EXP 7A/B + UNSCREENED EXP 7C) -->
   <section class="section section-alt" id="holo360d">
     <div class="container">
-      <h2>Real-World Pretrained ViT-S/14 Scaling: Zero-Shot Unseen Buildings (Exp 7)</h2>
+      <h2>Real-World Holo360D DINOv2 ViT-S/14: 6-Scene Subset &amp; All-16 Unscreened Replication</h2>
       <p class="section-lead">
-        Scaling to a <strong>23.0M-parameter pretrained DINOv2 ViT-S/14</strong> with a circular spherical DPT decoder across <strong>18 real Holo360D training buildings &rarr; 6 completely unseen official test buildings</strong> ($140\times 280$, 3 seeds, 30 Tesla T4 GPU runs, zero depth labels) exposes a striking cross-building win: raw RGB Photometric SfM overfits the 18 training scenes and collapses to <code>+0.005</code> on unseen buildings, while our stop-gradient latent warping generalizes zero-shot to <strong><code>+0.420 &plusmn; 0.088</code></strong> (matching the supervised LiDAR oracle's $\delta_1 = 39.0\%$).
+        We evaluate matched <strong>23.0M-parameter pretrained DINOv2 ViT-S/14</strong> models with circular spherical DPT decoders ($140\times 280$, 3 seeds, Tesla T4) on real <strong>Holo360D</strong> LiDAR trajectories. On the initial 6 screened test scenes (Exp 7A/B), latent warping led RGB reprojection&mdash;<strong>however, when retrained without depth-based scene screening and evaluated across all 16 official test scenes (Exp 7C, 576 panoramas, 17.46M pixels), the ranking reversed</strong>: RGB reprojection led pooled $R^2$ in all 3 seeds (<code>0.548</code> vs <code>0.221</code>), confirming that translation supplies the parallax signal to both representations.
       </p>
 
       <div class="fig-card">
         <img src="assets/fig8_vit_holo360d_unseen.jpg" alt="Zero-shot cross-building Holo360D depth recovery with 23.0M pretrained DINOv2 ViT-S/14" />
         <div class="fig-caption">
-          <strong>Figure 8 (Experiment 7, 23.0M DINOv2 ViT-S/14, $140\times 280$, seed 1, four completely unseen buildings):</strong> Even with pretrained DINOv2 weights, pure $\mathrm{SO}(3)$ <code>so3_360jepa</code> (row 3) hallucinates a uniform red ceiling band and misses the foreground pillar in <code>Indoor_002</code> and the deep gymnasium ceiling in <code>Indoor_008</code>. Raw RGB <code>Photometric SfM</code> (row 4) washes out across unseen buildings (<code>R^2 = +0.005</code>). Our stop-gradient latent <code>dense_se3_360jepa</code> models (rows 5&ndash;7) sharply isolate the near pillar, curved walls, and deep gymnasium roof&mdash;even under per-frame camera auto-exposure jitter (row 7)&mdash;with zero depth labels and zero pixel decoder.
+          <strong>Figure 8 (Experiment 7A/B, 23.0M DINOv2 ViT-S/14, $140\times 280$, seed 1, four unseen buildings):</strong> Even with pretrained DINOv2 weights, the rotation-only ($\kappa \equiv 0$) ablation (row 3) hallucinates a uniform high-disparity ceiling band and misses the foreground pillar in <code>Indoor_002</code> and the deep gymnasium ceiling in <code>Indoor_008</code>, whereas $\mathrm{SE}(3)$ parallax (both RGB reprojection and latent warping) recovers room-scale metric structure with zero depth labels.
         </div>
       </div>
 
+      <h3 style="text-align:center;margin:26px 0 6px;font-size:1.12rem;color:#111827;">Experiment 7C (Table 8): Unscreened Comparison on All 16 Official Holo360D Test Scenes</h3>
+      <p style="text-align:center;color:var(--muted);font-size:0.9rem;margin:0 0 12px;">Fixed pre-specified 18-train / all-16-test manifest (12 indoor, 4 outdoor; 576 panoramas; 17,464,374 valid pixels per run; 3 seeds).</p>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Method (3 seeds, 23.0M DINOv2 ViT-S/14, 18 &rarr; 6 unseen buildings)</th>
+              <th>Method (Clean Real Video, All 16 Official Test Scenes)</th>
+              <th>Seed</th>
+              <th>Pooled $R^2$</th>
+              <th>Scene-Mean $R^2$</th>
+              <th>MAE ($\mathrm{m}^{-1}$) &darr;</th>
+              <th>$\delta_1$ Accuracy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>dense_photometric_sfm</code> (RGB reprojection)</td><td>0</td><td>+0.537</td><td>+0.064</td><td>0.233</td><td>38.0%</td></tr>
+            <tr><td><code>dense_photometric_sfm</code> (RGB reprojection)</td><td>1</td><td>+0.595</td><td>+0.180</td><td>0.218</td><td>41.3%</td></tr>
+            <tr><td><code>dense_photometric_sfm</code> (RGB reprojection)</td><td>2</td><td>+0.510</td><td>-0.189</td><td>0.241</td><td>39.1%</td></tr>
+            <tr class="highlight"><td><strong>RGB reprojection (3-seed mean)</strong></td><td><strong>Mean</strong></td><td><strong>+0.548</strong></td><td><strong>+0.018</strong></td><td><strong>0.231</strong></td><td><strong>39.5%</strong></td></tr>
+            <tr><td><code>dense_se3_conv3x3</code> (Latent warp, $3\times 3$ detached)</td><td>0</td><td>+0.337</td><td>+0.156</td><td>0.253</td><td>39.7%</td></tr>
+            <tr><td><code>dense_se3_conv3x3</code> (Latent warp, $3\times 3$ detached)</td><td>1</td><td>+0.111</td><td>-0.051</td><td>0.291</td><td>36.1%</td></tr>
+            <tr><td><code>dense_se3_conv3x3</code> (Latent warp, $3\times 3$ detached)</td><td>2</td><td>+0.214</td><td>+0.022</td><td>0.276</td><td>37.6%</td></tr>
+            <tr><td><strong>Latent warp (3-seed mean)</strong></td><td><strong>Mean</strong></td><td><strong>+0.221</strong></td><td><strong>+0.043</strong></td><td><strong>0.273</strong></td><td><strong>37.8%</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">
+        RGB reprojection led pooled $R^2$ in all 3 seeds (mean paired difference <code>-0.327</code>) and achieved lower MAE (<code>0.231</code> vs <code>0.273</code>), while latent warping averaged slightly higher on equal-weight scene-mean $R^2$ (<code>+0.043</code> vs <code>+0.018</code>, varying across seeds). Both methods benefit from the same $\mathrm{SE}(3)$ translation parallax.
+      </p>
+
+      <h3 style="text-align:center;margin:26px 0 6px;font-size:1.12rem;color:#111827;">Experiment 7A/B (Table 7): Initial 6 Screened Test Scenes (Clean &amp; Training Exposure Jitter)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method (3 seeds, 23.0M DINOv2 ViT-S/14, 18 &rarr; 6 screened scenes)</th>
               <th>Unseen Dir $R^2$</th>
               <th>Unseen $r$</th>
               <th>Unseen MAE &darr;</th>
@@ -597,7 +627,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr class="group-row"><td colspan="7">Part A: Clean Real-World Holo360D (18 Train Buildings &rarr; 6 Completely Unseen Official Test Buildings)</td></tr>
+            <tr class="group-row"><td colspan="7">Part A: Clean Real-World Holo360D (18 Training Scenes &rarr; 6 Screened Test Scenes)</td></tr>
             <tr>
               <td><em>Supervised LiDAR Oracle (real GT $d^*$ labels)</em></td>
               <td>+0.547 &plusmn; 0.028</td>
@@ -631,7 +661,7 @@
               <td>+0.773 &plusmn; 0.028</td>
             </tr>
             <tr>
-              <td><code>dense_se3_360jepa</code> (ours, $1\times 1$ commuting)</td>
+              <td><code>dense_se3_360jepa</code> (ours, $1\times 1$ pointwise)</td>
               <td>+0.337 &plusmn; 0.078</td>
               <td>+0.601 &plusmn; 0.045</td>
               <td>0.188 &plusmn; 0.005</td>
@@ -639,7 +669,7 @@
               <td>+0.177 &plusmn; 0.075</td>
               <td>+0.684 &plusmn; 0.046</td>
             </tr>
-            <tr class="highlight">
+            <tr>
               <td><code>dense_se3_360jepa</code> (ours, $3\times 3$ detached)</td>
               <td>+0.420 &plusmn; 0.088</td>
               <td>+0.650 &plusmn; 0.066</td>
@@ -649,7 +679,7 @@
               <td>+0.655 &plusmn; 0.041</td>
             </tr>
 
-            <tr class="group-row"><td colspan="7">Part B: Per-Frame Camera Auto-Exposure Jitter ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$) &mdash; Controlled Fair Baselines</td></tr>
+            <tr class="group-row"><td colspan="7">Part B: Per-Frame Exposure Jitter During Training ($\gamma_t \in [0.6, 1.5]$, $\beta_t \in [-0.12, 0.12]$)</td></tr>
             <tr>
               <td><code>dense_photometric_sfm</code> (raw RGB)</td>
               <td>-0.030 &plusmn; 0.155</td>
@@ -677,7 +707,7 @@
               <td>+0.439 &plusmn; 0.104</td>
               <td>+0.731 &plusmn; 0.039</td>
             </tr>
-            <tr class="highlight">
+            <tr>
               <td><code>dense_se3_360jepa</code> (ours, $3\times 3$ detached)</td>
               <td>+0.365 &plusmn; 0.044</td>
               <td>+0.616 &plusmn; 0.031</td>
@@ -690,7 +720,7 @@
         </table>
       </div>
       <p class="table-note">
-        <sup>&star;</sup><code>so3_360jepa</code> is our matched rotation-only ($\kappa \equiv 0$) ablation of the pure-$\mathrm{SO}(3)$ ray-alignment objective on identical DINOv2 ViT-S/14 weights (not Zhang et al.'s released DINOv3 checkpoint); its frozen-feature probe collapses to <code>-0.836 &plusmn; 0.134</code> (<code>r = +0.258</code>) on unseen buildings. Under auto-exposure jitter, our detached $3\times 3$ latent ViT ranks <strong>#1 on every unseen-building metric</strong> across 3 seeds with <code>3.4&times;</code> lower variance than Monodepth2 SSIM+L1 and matches/exceeds the supervised LiDAR oracle on unseen $\delta_1$ (<code>39.9%</code> vs <code>39.0%</code>; unseen $R^2$: <code>+0.420</code> clean / <code>+0.365</code> exp vs oracle <code>+0.547</code>). See Paper Section 4.6 (Table 6 &amp; Fig. 7) for the matching 119k scratch-CNN baseline on 6&rarr;3 buildings.
+        <sup>&star;</sup><code>so3_360jepa</code> is our matched rotation-only ($\kappa \equiv 0$) ablation on identical DINOv2 ViT-S/14 weights (not Zhang et al.'s released DINOv3 checkpoint); its unseen probe scores <code>-0.836 &plusmn; 0.134</code>. Under training exposure jitter (Part B), three seeds do not establish a reliable advantage between latent warping (<code>+0.365</code>) and SSIM+L1 (<code>+0.343</code>, with SSIM+L1 leading on seed 0 at <code>+0.544</code> vs <code>+0.422</code>).
       </p>
     </div>
   </section>
@@ -744,8 +774,8 @@
       <h2>Honest Scope &amp; Next Steps</h2>
       <ul style="color:#374151;font-size:0.95rem;padding-left:20px;">
         <li><strong>Moving trajectories required:</strong> Purely static $360^\circ$ photos ($\Delta t = 0$) carry no parallax; our method reduces cleanly to $\mathrm{SO}(3)$ $360^\circ$-JEPA when $\Delta t = 0$.</li>
-        <li><strong>Full-corpus &amp; semantic scaling:</strong> Experiment 7 scales to 23.0M DINOv2 ViT-S/14 across 18 train &rarr; 6 unseen test buildings at $140\times 280$ on a single T4 GPU; scaling to $224\times 448$ across all 75 <code>Holo360D</code> scenes and evaluating joint semantic segmentation alongside metric depth is the next step.</li>
-        <li><strong>In-distribution vs. out-of-distribution trade-off:</strong> While our detached $3\times 3$ latent ViT beats raw RGB, standardized RGB, and Monodepth2 SSIM+L1 on unseen buildings (Exp 7A/B), raw RGB warping retains higher <em>in-distribution</em> $R^2$ on already-seen training building ceilings (Exps 6A &amp; 7A) and tiny 3&ndash;5 px spheres (Exp 4).</li>
+        <li><strong>Latent vs. RGB reprojection on clean video:</strong> The initial six-scene latent advantage (Table 7) did not replicate across all 16 official <code>Holo360D</code> test scenes (Table 8: pooled $R^2$ <code>0.548</code> RGB vs <code>0.221</code> latent; scene-mean $R^2$ <code>0.018</code> vs <code>0.043</code>). Both objectives exploit $\mathrm{SE}(3)$ translation parallax, and geometric identifiability alone does not favor latent over RGB warping on clean real video.</li>
+        <li><strong>Full-corpus &amp; semantic scaling:</strong> Scaling to $224\times 448$+ across all 75 <code>Holo360D</code> scenes and evaluating joint semantic segmentation alongside metric depth remains open.</li>
         <li><strong>Directional ego-motion input:</strong> Experiment 5 removes the need for clean or calibrated poses, but jointly learning $(\Delta R_k, \Delta t_k)$ from unlabeled video remains open.</li>
       </ul>
     </div>
@@ -768,7 +798,7 @@ bash paper_se3_360jepa/reproduce_tables.sh</pre>
       <div class="code-box">
         <button class="copy-btn" onclick="copyText('bib-code', this)">Copy BibTeX</button>
 <pre id="bib-code" style="margin:0;">@misc{marchesi2026se3360jepa,
-  title     = {Breaking the SO(3) Depth Blindness of 360°-JEPA: Exact SE(3)-Equivariant Parallax Identifiability Under Far-Field Shortcuts and Occlusion},
+  title     = {From SO(3) to SE(3): Parallax Identifiability in 360°-JEPA},
   author    = {Marchesi, Marco},
   year      = {2026},
   month     = {December},
@@ -782,7 +812,7 @@ bash paper_se3_360jepa/reproduce_tables.sh</pre>
 
   <footer>
     <div class="container">
-      <strong>Breaking the $\mathrm{SO}(3)$ Depth Blindness of $360^\circ$-JEPA</strong> &middot;
+      <strong>From $\mathrm{SO}(3)$ to $\mathrm{SE}(3)$: Parallax Identifiability in $360^\circ$-JEPA</strong> &middot;
       <a href="https://doi.org/10.5281/zenodo.25417230">Zenodo DOI</a> &middot;
       <a href="https://github.com/marcomarchesi/se3-360jepa">GitHub</a> &middot;
       <a href="assets/se3_360jepa.pdf">PDF</a> &middot;

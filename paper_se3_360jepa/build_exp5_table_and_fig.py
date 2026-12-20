@@ -47,7 +47,7 @@ def main() -> None:
         r"% Auto-generated from paper_se3_360jepa/data/odometry_robustness_test.json (DO NOT EDIT BY HAND)",
         r"\begin{table}[t]",
         r"\centering",
-        rf"\caption{{\textbf{{Experiment~5 (Noisy Integrated Odometry Drift \& Uncalibrated Translation Scale, Task~C untouched private test, {n_seeds} seeds, {ep} epochs, $K_{{\mathrm{{sub}}}}{{=}}16$, 58,299-param circular CNN).}} Reported as \textbf{{median (worst-seed min)}} across 3 seeds. Per-step sensor noise is integrated over all 32 steps into realistic end-of-episode drift. \emph{{Part~A:}} All-pairs Cauchy triangulation survives up to $26^\circ$ rotation / $0.86$\,m position drift across 3/3 seeds with $R^2(p_t) = +0.984$ and $R^2(r_t) = +0.912$ (only mild errors-in-variables scale attenuation $\hat{{\alpha}} \approx 0.78$). \emph{{Part~B:}} Under unknown global scale $\alpha = 0.40$, every seed recovers $\hat{{\alpha}} = 0.390$ and scale-aligned direct $R^2 = +0.994$ (verifying Theorem~\ref{{thm:se3_ident}} Part~2); even per-episode random scales $\alpha_e \sim U[0.5, 1.5]$ converge 3/3 seeds to $R^2(p_t) = +0.991$, $R^2(r_t) = +0.888$. $^\dagger$At $K_{{\mathrm{{sub}}}}{{=}}16$ / 150\,ep, seed~0 lingered mid-escape on \texttt{{low\_noise}} and \texttt{{uncal\_unit\_dir}} (2/3 seeds converged cleanly; see Figure~\ref{{fig:exp5_odometry}} for all individual seeds).}}",
+        r"\caption{Experiment~5. Integrated pose noise and translation scale on the occluded test set. Entries show median (minimum) over three seeds, with 150 epochs and 16 sampled frames per episode. $^\dagger$One seed under low noise and one under unit-length translations performed substantially worse than the median.}",
         r"\label{tab:exp5_odometry}",
         r"\footnotesize",
         r"\setlength{\tabcolsep}{3.6pt}",
@@ -143,7 +143,7 @@ def main() -> None:
         rf"  \addplot[only marks, color=teal!65!black, mark=square, mark size=1.7pt, forget plot] coordinates {{{pts_dep_all}}};",
         r"\end{axis}",
         r"\end{tikzpicture}",
-        r"\caption{\textbf{Robustness to integrated 32-step odometry drift (Experiment~5, untouched private test split).} Lines show 3-seed medians; hollow markers plot all 12 individual seeds (including the single mid-escape seed~0 at $1^\circ$/$5\%$). Because the redescending Cauchy M-estimator automatically downweights severely drifted long-horizon pairs while retaining tight short/medium-horizon consensus, $R^2(p_t)$ remains $\ge +0.984$ and $R^2(r_t) \ge +0.875$ even under $26^\circ$ rotation and $0.86$\,m position drift, with only smooth errors-in-variables scale attenuation ($\hat{\alpha}: 0.97 \to 0.78$) and zero distractor leakage.}",
+        r"\caption{Odometry sensitivity in Experiment~5. Lines show medians and hollow markers show individual runs. The low-noise condition has the largest between-seed spread in position and range.}",
         r"\label{fig:exp5_odometry}",
         r"\end{figure}",
     ])

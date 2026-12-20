@@ -24,7 +24,7 @@ def main():
 
     rows = [
         ("translation_parallax", "ego_fwd_jepa", r"\texttt{ego\_fwd\_jepa} (matched 160 ep)", False),
-        ("translation_parallax", "so3_equiv_jepa", r"\texttt{so3\_equiv\_jepa}~\cite{zhang2026panojepa} (160 ep)", False),
+        ("translation_parallax", "so3_equiv_jepa", r"\texttt{so3\_equiv\_jepa} (160 ep)", False),
         ("translation_parallax", "se3_mse_world_nosym", r"\texttt{se3\_mse\_world\_nosym} (ablation)", False),
         ("translation_parallax", "se3_cauchy_world_sym", r"\textbf{\texttt{se3\_cauchy\_world\_sym} (ours)}", True),
     ]

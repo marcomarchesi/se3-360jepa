@@ -11,7 +11,7 @@ Method (5 seeds, 160 ep, 58,299 params) & $R^2(p_t)$ lin (min) & $R^2(r_t)$ MLP 
 \midrule
 \multicolumn{7}{l}{\textit{Condition 1: $\SE$ \texttt{translation\_parallax} ($\Delta t \neq 0$, occluded + moving distractor)}} \\
 \texttt{ego\_fwd\_jepa} (matched 160 ep) & $-0.053$ ($-0.072$) & $-0.183$ ($-0.240$) & $-0.252$ & $-0.218$ & $-0.055$ & $+0.257$ \\
-\texttt{so3\_equiv\_jepa}~\cite{zhang2026panojepa} (160 ep) & $-0.055$ ($-0.059$) & $-0.007$ ($-0.033$) & $-0.102$ & $-2.481$ & $-0.042$ & $+0.318$ \\
+\texttt{so3\_equiv\_jepa} (160 ep) & $-0.055$ ($-0.059$) & $-0.007$ ($-0.033$) & $-0.102$ & $-2.481$ & $-0.042$ & $+0.318$ \\
 \texttt{se3\_mse\_world\_nosym} (ablation) & $+0.563$ ($+0.200$) & $+0.179$ ($-0.310$) & $+0.211$ & $-1.277$ & $-0.028$ & $-0.016$ \\
 \textbf{\texttt{se3\_cauchy\_world\_sym} (ours)} & \textbf{$+0.992$ ($+0.982$)} & \textbf{$+0.886$ ($+0.777$)} & \textbf{$+0.784$} & \textbf{$+0.877$} & $-0.037$ & $-0.033$ \\
 \midrule
