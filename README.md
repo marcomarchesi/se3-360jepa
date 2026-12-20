@@ -23,7 +23,7 @@ This paper proves the blind spot, exposes why standard fixes (forward JEPA, SIGR
 
 ## Headline Verified Results (7 Held-Out Benchmarks, >300 Trained Encoders)
 
-| Benchmark | Pure $\mathrm{SO}(3)$ $360^\circ$-JEPA | Our $\mathrm{SE}(3)$-Parallax $360^\circ$-JEPA | Key Finding |
+| Benchmark | Pure $\mathrm{SO}(3)$ Ablation ($\kappa \equiv 0$) | Our $\mathrm{SE}(3)$-Parallax $360^\circ$-JEPA | Key Finding |
 | :--- | :---: | :---: | :--- |
 | **Exp 1: 12D Spherical Rays** *(5 seeds)* | Depth $R^2 = -0.324$ | **`+0.912`** (5-step rollout `+0.896`) | Forward JEPA collapses onto far-field skybox rays |
 | **Exp 2: Raw $24{\times}48$ RGB Panoramas** *(3 seeds)* | Depth $R^2 = -0.001$ | **`+0.899`** (converged), **`1.0`-px cliff** | Unstructured MLP IDM fails on pixels (`-0.058`); sharp phase transition at `1.0 px` parallax |

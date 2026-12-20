@@ -35,7 +35,7 @@ def build_table() -> None:
 
     rows = [
         ("supervised_dense_oracle", r"\textit{Supervised Dense Oracle (GT $\kappa^*$ labels)}", False, True),
-        ("so3_360jepa", r"\texttt{so3\_360jepa}~\cite{zhang2026panojepa} ($\kappa \equiv 0$, latent)", False, False),
+        ("so3_360jepa", r"\texttt{so3\_360jepa} ($\kappa \equiv 0$ ablation of~\cite{zhang2026panojepa})", False, False),
         ("pure_rotation_se3_jepa", r"\texttt{pure\_rotation} ($\Delta t = 0$, dense $\SE$ control)", False, False),
         ("dense_photometric_sfm", r"\texttt{dense\_photometric\_sfm} (RGB pixel warp)", False, False),
         ("dense_se3_360jepa", r"\textbf{\texttt{dense\_se3\_360jepa} (ours, zero RGB loss)}", True, False),

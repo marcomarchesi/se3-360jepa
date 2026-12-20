@@ -479,7 +479,7 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-val">+0.994 $R^2$</div>
-          <div class="kpi-label">Dense synthetic probe gain over pure $\mathrm{SO}(3)$ $360^\circ$-JEPA (<code>-0.222 &rarr; +0.771</code>; direct <code>+0.820</code>)</div>
+          <div class="kpi-label">Dense synthetic probe gain over pure $\mathrm{SO}(3)$ ($\kappa \equiv 0$) ablation (<code>-0.222 &rarr; +0.771</code>; direct <code>+0.820</code>)</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-val">26&deg; / 0.86 m</div>
@@ -500,7 +500,7 @@
       <div class="demo-box">
         <div class="demo-controls">
           <div class="seg-group">
-            <button id="btn-so3" class="seg-btn active-so3" onclick="setMode('so3')">Pure Rotation: SO(3) (360&deg;-JEPA)</button>
+            <button id="btn-so3" class="seg-btn active-so3" onclick="setMode('so3')">Pure Rotation: SO(3) (&kappa; &equiv; 0)</button>
             <button id="btn-se3" class="seg-btn" onclick="setMode('se3')">Full Motion: SE(3) Parallax (Ours)</button>
           </div>
           <div class="slider-wrap">
@@ -608,7 +608,7 @@
               <td>+0.905 &plusmn; 0.004</td>
             </tr>
             <tr>
-              <td><code>so3_360jepa</code> ($\kappa \equiv 0$, pure $\mathrm{SO}(3)$ ViT)<sup>&star;</sup></td>
+              <td><code>so3_360jepa</code> ($\kappa \equiv 0$ ablation, ViT)<sup>&star;</sup></td>
               <td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td>
               <td>+0.296 &plusmn; 0.085</td>
             </tr>
