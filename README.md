@@ -53,7 +53,7 @@ pip install timm
 python3 paper_se3_360jepa/train_holo360d_vit_gpu.py --backbone vit --height 140 --width 280 --n-train-scenes 24 --n-test-scenes 6 --steps 900
 ```
 
-### Rebuild all auto-generated LaTeX tables & recompile the 18-page PDF (~5s)
+### Rebuild all auto-generated LaTeX tables & recompile the 20-page PDF (~5s)
 ```bash
 bash paper_se3_360jepa/reproduce_tables.sh
 ```
@@ -88,16 +88,20 @@ python3 paper_se3_360jepa/run_holo360d_experiment.py --seeds 0 1 2 --steps 420 -
 
 ```text
 ├── paper_se3_360jepa/
-│   ├── se3_360jepa.pdf              # 18-page camera-ready manuscript
+│   ├── se3_360jepa.pdf              # 20-page camera-ready manuscript (v2)
 │   ├── se3_360jepa.tex              # LaTeX source
-│   ├── table_exp{3,4,5,6}_*.tex     # Auto-generated LaTeX tables (zero hand-transcription)
+│   ├── table_exp{3,4,5,6,7}_*.tex   # Auto-generated LaTeX tables (zero hand-transcription)
 │   ├── reproduce_tables.sh          # One-command table rebuild + PDF compile
-│   ├── data/*.json                  # Verified multi-seed JSON outputs for Experiments 2–6
-│   ├── figures/*.png                # Paper figures (Figs. 1, 5, 7 + Holo360D scene preview)
+│   ├── data/*.json                  # Verified multi-seed JSON outputs for Experiments 2–7
+│   ├── figures/*.{png,jpg}          # Paper figures (Figs. 1, 5, 7, 8 + Holo360D scene preview)
+│   ├── train_holo360d_vit_gpu.py    # GPU ViT-S/14 training & evaluation script (Exp 7)
 │   └── *.py                         # Benchmark, data streaming, EXR decoding, and table scripts
+├── notebooks/                       # One-click Google Colab GPU training notebook
 ├── scripts/                         # Shared spherical ray, pixel renderer, and eval harnesses (Exps 1–3, 5)
 └── results/                         # Verified JSON summaries for Experiments 1–2
 ```
+
+> *Note on baselines:* Throughout Experiments 4, 6, and 7, `so3_360jepa` denotes our matched rotation-only ($\kappa \equiv 0$) ablation implementing the pure-$\mathrm{SO}(3)$ ray-alignment objective of Zhang et al. under identical architectures, data, and compute budgets (rather than their released DINOv3 checkpoints). This work directly builds on Section 7 of $360^\circ$-JEPA (*extending ray-aligned latent prediction to $360^\circ$ video with camera translation, depth-dependent parallax, and dynamic scene motion*).
 
 ## Citation
 

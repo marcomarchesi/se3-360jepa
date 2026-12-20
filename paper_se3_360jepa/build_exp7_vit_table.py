@@ -35,7 +35,7 @@ def main() -> None:
 
     clean_rows = [
         ("supervised_lidar_oracle", r"\textit{Supervised LiDAR Oracle (real GT $d^*$ labels)}", False, True),
-        ("so3_360jepa", r"\texttt{so3\_360jepa}~\cite{zhang2026panojepa} ($\kappa \equiv 0$, ViT)$^\star$", False, False),
+        ("so3_360jepa", r"\texttt{so3\_360jepa} ($\kappa \equiv 0$ ablation of~\cite{zhang2026panojepa})$^\star$", False, False),
         ("pure_rotation_control", r"\texttt{pure\_rotation} ($\Delta t = 0$, ViT control)", False, False),
         ("dense_photometric_sfm", r"\texttt{dense\_photometric\_sfm} (RGB pixel warp)", False, False),
         ("dense_se3_360jepa", r"\texttt{dense\_se3\_360jepa} (ours, $1{\times}1$ commuting)", False, False),

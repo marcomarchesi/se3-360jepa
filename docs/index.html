@@ -690,7 +690,7 @@
         </table>
       </div>
       <p class="table-note">
-        <sup>&star;</sup>Linear probe on frozen <code>so3_360jepa</code> ViT features collapses to <code>-0.836 &plusmn; 0.134</code> (<code>r = +0.258</code>) on unseen buildings. Under auto-exposure jitter, our detached $3\times 3$ latent ViT ranks <strong>#1 on every unseen-building metric</strong> across 3 seeds with <code>3.4&times;</code> lower variance than Monodepth2 SSIM+L1 and exceeds the supervised LiDAR oracle on unseen $\delta_1$ (<code>39.9%</code> vs <code>39.0%</code>). See Paper Section 4.6 (Table 6 &amp; Fig. 7) for the matching 119k scratch-CNN baseline on 6&rarr;3 buildings.
+        <sup>&star;</sup><code>so3_360jepa</code> is our matched rotation-only ($\kappa \equiv 0$) ablation of the pure-$\mathrm{SO}(3)$ ray-alignment objective on identical DINOv2 ViT-S/14 weights (not Zhang et al.'s released DINOv3 checkpoint); its frozen-feature probe collapses to <code>-0.836 &plusmn; 0.134</code> (<code>r = +0.258</code>) on unseen buildings. Under auto-exposure jitter, our detached $3\times 3$ latent ViT ranks <strong>#1 on every unseen-building metric</strong> across 3 seeds with <code>3.4&times;</code> lower variance than Monodepth2 SSIM+L1 and matches/exceeds the supervised LiDAR oracle on unseen $\delta_1$ (<code>39.9%</code> vs <code>39.0%</code>; unseen $R^2$: <code>+0.420</code> clean / <code>+0.365</code> exp vs oracle <code>+0.547</code>). See Paper Section 4.6 (Table 6 &amp; Fig. 7) for the matching 119k scratch-CNN baseline on 6&rarr;3 buildings.
       </p>
     </div>
   </section>
@@ -756,7 +756,7 @@
     <div class="container-narrow">
       <h2>Reproduce &amp; Cite</h2>
       <p class="section-lead">
-        All tables (Tables 3&ndash;6) are auto-generated directly from committed multi-seed JSONs via a single command.
+        All tables (Tables 3&ndash;7) are auto-generated directly from committed multi-seed JSONs via a single command.
       </p>
       <div class="code-box" style="margin-bottom:20px;">
         <button class="copy-btn" onclick="copyText('cmd-repro', this)">Copy</button>
